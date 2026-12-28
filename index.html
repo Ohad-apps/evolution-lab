@@ -1,651 +1,837 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>מעבדת אבולוציה - Evolution Lab</title>
-<style>
-:root {
-  --bg: #0f172a;
-  --panel-bg: rgba(15, 23, 42, 0.92);
-  --text: #f8fafc;
-  --text-dim: #94a3b8;
-  --accent: #22d3ee;
-  --danger: #f472b6;
-  --success: #34d399;
-  --warning: #fbbf24;
-  --border: #334155;
-}
-* { box-sizing: border-box; }
-html, body {
-  margin: 0; padding: 0;
-  font-family: 'Segoe UI', 'Arial', 'Tahoma', sans-serif;
-  background-color: var(--bg);
-  color: var(--text);
-  direction: rtl;
-  overflow: hidden;
-  height: 100vh;
-  width: 100vw;
-  touch-action: none;
-}
-#canvas-container { position: absolute; inset: 0; z-index: 1; }
-canvas { display: block; width: 100%; height: 100%; }
-#ui-layer {
-  position: absolute; inset: 0; z-index: 10;
-  pointer-events: none; display: flex; flex-direction: column;
-}
-header {
-  pointer-events: auto;
-  background: var(--panel-bg);
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--border);
-  display: flex; flex-direction: column; gap: 8px;
-  z-index: 20;
-}
-h1 { margin: 0; font-size: 1.25rem; text-align: right; font-weight: 800; letter-spacing: 0.2px; }
-.subtitle { font-size: 0.8rem; color: var(--text-dim); text-align: right; }
-.stats-bar {
-  pointer-events: auto;
-  display: flex; justify-content: space-between; align-items: center;
-  background: var(--panel-bg); padding: 8px 16px; border-bottom: 1px solid var(--border);
-  z-index: 20; font-size: 0.85rem; gap: 10px;
-}
-.stat-item { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-.stat-value { font-weight: bold; color: var(--accent); min-width: 28px; text-align: left; }
-.stat-label { color: var(--text-dim); font-size: 0.8rem; }
-#controls-panel {
-  pointer-events: auto;
-  position: absolute; bottom: 0; right: 0; left: 0;
-  background: var(--panel-bg); border-top: 1px solid var(--border);
-  padding: 18px 16px 24px; z-index: 30; max-height: 55vh; overflow-y: auto;
-}
-.control-group { margin-bottom: 16px; }
-.control-group:last-child { margin-bottom: 0; }
-.control-label {
-  display: block; margin-bottom: 8px; font-size: 0.85rem;
-  font-weight: 700; text-align: right; color: var(--text);
-}
-.control-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
-input[type="range"] { flex: 1; accent-color: var(--accent); height: 6px; }
-input[type="number"] {
-  width: 56px; padding: 6px 8px; background: #1e293b;
-  border: 1px solid var(--border); color: var(--text);
-  border-radius: 6px; text-align: center; font-size: 0.85rem;
-}
-button {
-  background: var(--accent); color: #0f172a; border: none;
-  padding: 11px 16px; border-radius: 8px; font-weight: 700;
-  cursor: pointer; font-size: 0.9rem; width: 100%;
-  margin-top: 8px;
-}
-button.secondary { background: #334155; color: var(--text); }
-button.danger { background: var(--danger); }
-button:disabled { opacity: 0.5; cursor: not-allowed; }
-button:active { transform: scale(0.97); }
-#graph-container {
-  pointer-events: auto;
-  position: absolute; top: 70px; left: 12px; right: 12px;
-  height: 110px; background: rgba(15, 23, 42, 0.55);
-  border: 1px solid var(--border); border-radius: 10px;
-  z-index: 20; padding: 10px; display: flex; align-items: flex-end; gap: 4px;
-}
-#popGraph { width: 100%; height: 100%; display: block; }
-.graph-label {
-  position: absolute; top: 6px; right: 8px; font-size: 0.7rem; color: #64748b;
-}
-#detail-modal {
-  position: absolute; bottom: 0; right: 0; left: 0;
-  background: var(--panel-bg); border-top: 1px solid var(--border);
-  padding: 20px 16px; z-index: 40;
-  transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
-  max-height: 65vh; overflow-y: auto;
-}
-#detail-modal.open { transform: translateY(0); }
-.modal-header {
-  display: flex; justify-content: space-between; align-items: center;
-  margin-bottom: 16px; border-bottom: 1px solid var(--border);
-  padding-bottom: 10px;
-}
-.close-btn {
-  background: none; border: none; color: var(--text-dim);
-  font-size: 1.6rem; cursor: pointer; padding: 0 4px; width: auto; line-height: 1;
-}
-.detail-row {
-  display: flex; justify-content: space-between; margin-bottom: 8px;
-  font-size: 0.85rem;
-}
-.detail-label { color: var(--text-dim); }
-.detail-value { font-weight: 700; color: var(--accent); text-align: left; }
-.brain-viz { display: flex; gap: 5px; margin-top: 12px; flex-wrap: wrap; justify-content: center; }
-.neuron {
-  width: 14px; height: 14px; border-radius: 50%;
-  background: #334155;
-}
-.neuron.active { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
-#msg-overlay {
-  position: absolute; top: 50%; left: 50%;
-  transform: translate(-50%, -50%);
-  background: rgba(15, 23, 42, 0.95); padding: 24px 32px;
-  border-radius: 14px; border: 1px solid var(--border);
-  z-index: 50; text-align: center; display: none; min-width: 240px;
-}
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #1e293b; }
-::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
-@media (min-width: 768px) {
-  #controls-panel {
-    position: absolute; top: 190px; right: 16px;
-    width: 340px; bottom: auto; max-height: 82vh;
-  }
-  #graph-container {
-    top: 190px; right: 370px; left: auto;
-    width: 320px; height: 220px;
-  }
-  header { flex-direction: row; justify-content: space-between; align-items: center; }
-  .subtitle { text-align: right; }
-}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>מעבדת אבולוציה | Evolution Lab</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --panel-border: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #38bdf8;
+            --accent-hover: #7dd3fc;
+            --danger: #f87171;
+            --success: #4ade80;
+            --warning: #fbbf24;
+            --font-main: 'Segoe UI', 'Arial', 'Helvetica', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            direction: rtl;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            touch-action: none;
+        }
+
+        /* Canvas Layer */
+        #sim-canvas {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+        }
+
+        /* UI Overlay */
+        .ui-layer {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            pointer-events: auto;
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(8px);
+            padding: 1rem;
+            border-bottom: 1px solid var(--panel-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 20;
+        }
+
+        header h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+        }
+
+        .status-bar {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--success);
+        }
+
+        /* Controls Panel */
+        .controls-panel {
+            pointer-events: auto;
+            background: var(--panel-bg);
+            border-top: 1px solid var(--panel-border);
+            padding: 1rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+            max-height: 40vh;
+            overflow-y: auto;
+            z-index: 20;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .control-group label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+
+        .control-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            accent-color: var(--accent);
+            cursor: pointer;
+            height: 4px;
+        }
+
+        input[type="number"] {
+            background: var(--bg-color);
+            border: 1px solid var(--panel-border);
+            color: var(--text-main);
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            width: 60px;
+            text-align: center;
+        }
+
+        button {
+            background: var(--accent);
+            color: #000;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+
+        button:hover {
+            background: var(--accent-hover);
+        }
+
+        button.secondary {
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--panel-border);
+        }
+
+        button.secondary:hover {
+            background: var(--panel-border);
+            color: var(--text-main);
+        }
+
+        button.danger {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        /* Stats Panel */
+        .stats-panel {
+            pointer-events: auto;
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 100%;
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(12px);
+            border-top: 1px solid var(--panel-border);
+            padding: 1rem;
+            z-index: 20;
+            display: none;
+            max-height: 50vh;
+            overflow-y: auto;
+        }
+
+        .stats-panel.active {
+            display: block;
+        }
+
+        .stats-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .stats-header h2 {
+            font-size: 1rem;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .stat-card {
+            background: var(--panel-bg);
+            padding: 0.75rem;
+            border-radius: 8px;
+            border: 1px solid var(--panel-border);
+        }
+
+        .stat-card .label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-card .value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        /* Graph Container */
+        .graph-container {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            padding: 1rem;
+            height: 200px;
+            position: relative;
+        }
+
+        .graph-canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Creature Detail Panel */
+        .creature-panel {
+            pointer-events: auto;
+            position: absolute;
+            top: 50%;
+            right: 50%;
+            transform: translate(50%, -50%);
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            width: 90%;
+            max-width: 400px;
+            z-index: 30;
+            display: none;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        .creature-panel.active {
+            display: block;
+        }
+
+        .creature-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid var(--panel-border);
+            padding-bottom: 0.5rem;
+        }
+
+        .creature-traits {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .trait-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.875rem;
+        }
+
+        .trait-value {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .brain-vis {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .brain-node {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(56, 189, 248, 0.2);
+            border: 1px solid var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            color: var(--accent);
+        }
+
+        /* Mobile adjustments */
+        @media (max-width: 640px) {
+            header h1 { font-size: 1rem; }
+            .stat-grid { grid-template-columns: 1fr; }
+            .controls-panel { grid-template-columns: 1fr; }
+        }
+    </style>
 </head>
-<body dir="rtl">
+<body>
 
-<div id="canvas-container"><canvas id="simCanvas"></canvas></div>
+    <canvas id="sim-canvas"></canvas>
 
-<div id="ui-layer">
-  <header>
-    <div>
-      <h1>מעבדת אבולוציה</h1>
-      <div class="subtitle">סימולציה בזמן אמת של יצורים, תורשה ומוטציות</div>
-    </div>
-    <div class="stats-bar">
-      <div class="stat-item"><span class="stat-label">דור:</span> <span id="stat-gen" class="stat-value">1</span></div>
-      <div class="stat-item"><span class="stat-label">יצורים:</span> <span id="stat-pop" class="stat-value">0</span></div>
-      <div class="stat-item"><span class="stat-label">אוכל:</span> <span id="stat-food" class="stat-value">0</span></div>
-      <div class="stat-item"><span class="stat-label">טורפים:</span> <span id="stat-pred" class="stat-value">0</span></div>
-    </div>
-  </header>
+    <div class="ui-layer">
+        <header>
+            <h1>מעבדת אבולוציה</h1>
+            <div class="status-bar">
+                <div class="status-item"><div class="status-dot"></div><span id="status-text">פעיל</span></div>
+            </div>
+        </header>
 
-  <div id="graph-container">
-    <div class="graph-label">אוכלוסייה ודורות</div>
-    <svg id="popGraph" width="100%" height="100%" style="display:block;"></svg>
-  </div>
+        <div class="controls-panel">
+            <div class="control-group">
+                <label>כמות אוכל</label>
+                <div class="control-row">
+                    <input type="range" id="food-amount" min="0" max="100" value="30">
+                    <input type="number" id="food-amount-val" value="30">
+                </div>
+            </div>
+            <div class="control-group">
+                <label>כמות טורפים</label>
+                <div class="control-row">
+                    <input type="range" id="predator-amount" min="0" max="20" value="5">
+                    <input type="number" id="predator-amount-val" value="5">
+                </div>
+            </div>
+            <div class="control-group">
+                <label>שיעור מוטציה</label>
+                <div class="control-row">
+                    <input type="range" id="mutation-rate" min="0" max="100" value="10">
+                    <input type="number" id="mutation-rate-val" value="10">
+                </div>
+            </div>
+            <div class="control-group" style="grid-column: span 2;">
+                <button id="btn-reset" class="secondary">איפוס סימולציה</button>
+                <button id="btn-stats" class="danger">הצג גרף אוכלוסייה</button>
+            </div>
+        </div>
 
-  <div id="controls-panel">
-    <div class="control-group">
-      <label class="control-label">כמות אוכל במפה</label>
-      <div class="control-row">
-        <input type="range" id="foodAmount" min="0" max="200" value="60">
-        <span id="foodAmountVal">60</span>
-      </div>
-    </div>
-    <div class="control-group">
-      <label class="control-label">כמות טורפים</label>
-      <div class="control-row">
-        <input type="range" id="predatorAmount" min="0" max="20" value="3">
-        <span id="predatorAmountVal">3</span>
-      </div>
-    </div>
-    <div class="control-group">
-      <label class="control-label">קצב מוטציה</label>
-      <div class="control-row">
-        <input type="range" id="mutationRate" min="0" max="100" value="10">
-        <span id="mutationRateVal">10%</span>
-      </div>
-    </div>
-    <div class="control-group">
-      <label class="control-label">מהירות סימולציה</label>
-      <div class="control-row">
-        <input type="range" id="simSpeed" min="1" max="5" value="1">
-        <span id="simSpeedVal">1x</span>
-      </div>
-    </div>
-    <button id="btnPause">השהה</button>
-    <button id="btnReset">איפוס סימולציה</button>
-    <button id="btnSave" class="secondary">שמירה אוטומטית</button>
-    <button id="btnExport" class="secondary">ייצוא מצב</button>
-    <button id="btnImport" class="secondary">ייבוא מצב</button>
-    <input type="file" id="importFile" style="display:none;" accept=".json">
-  </div>
+        <div class="stats-panel" id="stats-panel">
+            <div class="stats-header">
+                <h2>סטטיסטיקות אוכלוסייה</h2>
+                <button class="close-btn" id="btn-close-stats">&times;</button>
+            </div>
+            <div class="stat-grid">
+                <div class="stat-card">
+                    <div class="label">יצורים חיים</div>
+                    <div class="value" id="stat-pop">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">דור נוכחי</div>
+                    <div class="value" id="stat-gen">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">אוכל זמין</div>
+                    <div class="value" id="stat-food">0</div>
+                </div>
+            </div>
+            <div class="graph-container">
+                <canvas class="graph-canvas" id="pop-graph"></canvas>
+            </div>
+        </div>
 
-  <div id="detail-modal">
-    <div class="modal-header">
-      <div><strong id="detailTitle">פרטי יצור</strong></div>
-      <button class="close-btn" id="closeDetail">&times;</button>
+        <div class="creature-panel" id="creature-panel">
+            <div class="creature-header">
+                <h3 style="font-size: 1rem;">פרטי יצור</h3>
+                <button class="close-btn" id="btn-close-creature">&times;</button>
+            </div>
+            <div class="creature-traits">
+                <div class="trait-row"><span>מהירות:</span><span class="trait-value" id="c-speed">0</span></div>
+                <div class="trait-row"><span>גודל:</span><span class="trait-value" id="c-size">0</span></div>
+                <div class="trait-row"><span>ראייה:</span><span class="trait-value" id="c-vision">0</span></div>
+                <div class="trait-row"><span>אנרגיה:</span><span class="trait-value" id="c-energy">0</span></div>
+                <div class="trait-row"><span>גיל:</span><span class="trait-value" id="c-age">0</span></div>
+                <div class="trait-row"><span>דור:</span><span class="trait-value" id="c-gen">0</span></div>
+            </div>
+            <div class="brain-vis" id="brain-vis">
+                <!-- Brain nodes injected via JS -->
+            </div>
+        </div>
     </div>
-    <div id="detailContent"></div>
-  </div>
-</div>
-
-<div id="msg-overlay"><div id="msgText"></div></div>
 
 <script>
-/* ================= Evolution Lab — Single File ================= */
-/* ID verification list:
-   simCanvas, stat-gen, stat-pop, stat-food, stat-pred, popGraph,
-   foodAmount, foodAmountVal, predatorAmount, predatorAmountVal,
-   mutationRate, mutationRateVal, simSpeed, simSpeedVal,
-   btnPause, btnReset, btnSave, btnExport, btnImport, importFile,
-   detail-modal, closeDetail, detailTitle, detailContent, msg-overlay, msgText
-*/
+/**
+ * Evolution Lab - Complete Single File Simulation
+ * RTL Hebrew, Mobile-first, Canvas based
+ */
 
-const canvas = document.getElementById('simCanvas');
+const canvas = document.getElementById('sim-canvas');
 const ctx = canvas.getContext('2d');
 
-let width, height;
-function resize() {
-  width = canvas.width = canvas.clientWidth;
-  height = canvas.height = canvas.clientHeight;
-}
-window.addEventListener('resize', resize);
-resize();
-
-/* ---------- Defaults & State ---------- */
-const DEFAULTS = {
-  foodAmount: 60,
-  predatorAmount: 3,
-  mutationRate: 0.1,
-  simSpeed: 1,
-  initialCreatures: 40
+// --- Configuration & State ---
+const CONFIG = {
+    initialCreatures: 50,
+    initialFood: 100,
+    initialPredators: 5,
+    maxCreatures: 500,
+    foodEnergy: 40,
+    creatureBaseEnergy: 100,
+    reproductionEnergy: 150,
+    mutationRate: 0.1,
+    friction: 0.95,
+    turnSpeed: 0.1
 };
 
 let state = {
-  creatures: [],
-  foods: [],
-  predators: [],
-  generation: 1,
-  frame: 0,
-  paused: false,
-  history: { pop: [], gen: [] },
-  settings: { ...DEFAULTS },
-  selectedId: null
+    creatures: [],
+    foods: [],
+    predators: [],
+    generation: 1,
+    frame: 0,
+    history: { pop: [], gen: [], food: [] },
+    settings: {
+        foodAmount: 30,
+        predatorAmount: 5,
+        mutationRate: 10
+    },
+    selectedCreature: null
 };
 
-/* ---------- Tiny Brain ---------- */
-function makeBrain() {
-  return {
-    speed: 0.5 + Math.random() * 1.5,
-    size: 4 + Math.random() * 6,
-    vision: 60 + Math.random() * 100,
-    color: `hsl(${Math.random() * 360}, 70%, 60%)`,
-    energy: 100,
-    age: 0,
-    maxAge: 600 + Math.random() * 400,
-    reproductionThreshold: 180 + Math.random() * 120,
-    fear: 0.3 + Math.random() * 0.7,
-    foodBias: 0.3 + Math.random() * 0.7
-  };
+// --- Classes ---
+
+class Vector {
+    constructor(x, y) { this.x = x; this.y = y; }
+    add(v) { return new Vector(this.x + v.x, this.y + v.y); }
+    sub(v) { return new Vector(this.x - v.x, this.y - v.y); }
+    mult(n) { return new Vector(this.x * n, this.y * n); }
+    mag() { return Math.sqrt(this.x * this.x + this.y * this.y); }
+    normalize() {
+        const m = this.mag();
+        return m === 0 ? new Vector(0, 0) : new Vector(this.x / m, this.y / m);
+    }
+    static random2D() {
+        const angle = Math.random() * Math.PI * 2;
+        return new Vector(Math.cos(angle), Math.sin(angle));
+    }
 }
 
-function mutate(brain, rate) {
-  const m = (v, delta) => Math.random() < rate ? v + (Math.random() - 0.5) * delta : v;
-  return {
-    speed: Math.max(0.1, m(brain.speed, 0.5)),
-    size: Math.max(2, m(brain.size, 3)),
-    vision: Math.max(20, m(brain.vision, 40)),
-    color: brain.color,
-    energy: brain.energy,
-    age: brain.age,
-    maxAge: Math.max(100, m(brain.maxAge, 100)),
-    reproductionThreshold: Math.max(80, m(brain.reproductionThreshold, 60)),
-    fear: Math.max(0, Math.min(1, m(brain.fear, 0.4))),
-    foodBias: Math.max(0, Math.min(1, m(brain.foodBias, 0.4)))
-  };
+class Food {
+    constructor(x, y) {
+        this.pos = new Vector(x, y);
+        this.size = 4;
+        this.color = '#4ade80';
+    }
+    draw(ctx) {
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.pos.x, this.pos.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+    }
 }
 
-/* ---------- Entities ---------- */
-function spawnCreature(x, y, brain, gen) {
-  const b = brain ? mutate(brain, state.settings.mutationRate / 100) : makeBrain();
-  return {
-    id: Date.now() + Math.random(),
-    x, y,
-    vx: (Math.random() - 0.5) * 2,
-    vy: (Math.random() - 0.5) * 2,
-    brain,
-    gen,
-    dead: false,
-    eaten: false,
-    target: null,
-    reproductionCooldown: 0
-  };
+class Predator {
+    constructor(x, y) {
+        this.pos = new Vector(x, y);
+        this.vel = Vector.random2D().mult(2);
+        this.acc = new Vector(0, 0);
+        this.angle = 0;
+        this.size = 8;
+        this.energy = 200;
+        this.maxSpeed = 3;
+        this.color = '#f87171';
+    }
+
+    update(creatures) {
+        // Simple AI: find nearest creature
+        let closest = null;
+        let minDist = Infinity;
+
+        for (let c of creatures) {
+            const d = this.pos.sub(c.pos).mag();
+            if (d < minDist) {
+                minDist = d;
+                closest = c;
+            }
+        }
+
+        if (closest) {
+            const desired = closest.pos.sub(this.pos).normalize().mult(this.maxSpeed);
+            const steer = desired.sub(this.vel);
+            this.applyForce(steer);
+        } else {
+            // Wander
+            if (Math.random() < 0.05) this.vel = Vector.random2D().mult(this.maxSpeed);
+        }
+
+        this.vel.add(this.acc);
+        this.vel = this.vel.normalize().mult(Math.min(this.vel.mag(), this.maxSpeed));
+        this.pos.add(this.vel);
+        this.acc.mult(0);
+        this.energy -= 0.5;
+
+        // Update angle for drawing
+        this.angle = Math.atan2(this.vel.y, this.vel.x);
+    }
+
+    applyForce(force) {
+        this.acc = this.acc.add(force);
+    }
+
+    draw(ctx) {
+        ctx.save();
+        ctx.translate(this.pos.x, this.pos.y);
+        ctx.rotate(this.angle);
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.moveTo(this.size, 0);
+        ctx.lineTo(-this.size / 2, -this.size);
+        ctx.lineTo(-this.size / 2, this.size);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
 }
 
-function spawnFood(x, y) {
-  return { x, y, age: 0, eaten: false };
+class Creature {
+    constructor(x, y, dna = null) {
+        this.pos = new Vector(x, y);
+        this.vel = Vector.random2D().mult(2);
+        this.acc = new Vector(0, 0);
+        this.angle = 0;
+        this.energy = CONFIG.creatureBaseEnergy;
+        this.age = 0;
+        this.generation = dna ? dna.generation + 1 : 1;
+        this.id = Math.random().toString(36).substr(2, 9);
+
+        // DNA: [speed, size, vision, senseFood, sensePredator]
+        if (dna) {
+            this.dna = this.mutate(dna, state.settings.mutationRate / 100);
+        } else {
+            this.dna = {
+                speed: Math.random() * 3 + 1,
+                size: Math.random() * 4 + 2,
+                vision: Math.random() * 100 + 50,
+                senseFood: Math.random() * 2 - 1,
+                sensePredator: Math.random() * 2 - 1,
+                generation: this.generation
+            };
+        }
+
+        this.maxSpeed = this.dna.speed;
+        this.size = this.dna.size;
+        this.vision = this.dna.vision;
+        this.color = `hsl(${Math.random() * 360}, 70%, 60%)`;
+    }
+
+    mutate(dna, rate) {
+        return {
+            speed: this.mutateVal(dna.speed, rate, 0.5, 5),
+            size: this.mutateVal(dna.size, rate, 1, 8),
+            vision: this.mutateVal(dna.vision, rate, 20, 200),
+            senseFood: this.mutateVal(dna.senseFood, rate, -1, 1),
+            sensePredator: this.mutateVal(dna.sensePredator, rate, -1, 1),
+            generation: dna.generation
+        };
+    }
+
+    mutateVal(val, rate, min, max) {
+        if (Math.random() < rate) {
+            return val + (Math.random() - 0.5) * 2;
+        }
+        return Math.max(min, Math.min(max, val));
+    }
+
+    update(foods, predators) {
+        // 1. Sense environment
+        let foodForce = new Vector(0, 0);
+        let predatorForce = new Vector(0, 0);
+        let closestFood = null;
+        let closestPredator = null;
+        let minFoodDist = this.vision;
+        let minPredDist = this.vision;
+
+        // Find food
+        for (let f of foods) {
+            const d = this.pos.sub(f.pos).mag();
+            if (d < minFoodDist) {
+                minFoodDist = d;
+                closestFood = f;
+            }
+        }
+
+        // Find predators
+        for (let p of predators) {
+            const d = this.pos.sub(p.pos).mag();
+            if (d < minPredDist) {
+                minPredDist = d;
+                closestPredator = p;
+            }
+        }
+
+        // 2. Brain logic (Simple weighted steering)
+        if (closestFood) {
+            const desired = closestFood.pos.sub(this.pos).normalize().mult(this.maxSpeed);
+            const steer = desired.sub(this.vel).mult(this.dna.senseFood > 0 ? 1 : 0.5);
+            foodForce = foodForce.add(steer);
+        }
+
+        if (closestPredator) {
+            const desired = this.pos.sub(closestPredator.pos).normalize().mult(this.maxSpeed);
+            const steer = desired.sub(this.vel).mult(Math.abs(this.dna.sensePredator));
+            predatorForce = predatorForce.add(steer);
+        }
+
+        // Random wander if nothing found
+        if (!closestFood && !closestPredator && Math.random() < 0.02) {
+            this.vel = Vector.random2D().mult(this.maxSpeed);
+        }
+
+        const totalForce = foodForce.add(predatorForce);
+        this.applyForce(totalForce);
+
+        // Physics
+        this.vel.add(this.acc);
+        this.vel = this.vel.normalize().mult(Math.min(this.vel.mag(), this.maxSpeed));
+        this.pos.add(this.vel);
+        this.acc.mult(0);
+
+        // Energy decay
+        this.energy -= 0.1 + (this.maxSpeed * 0.05);
+        this.age++;
+
+        // Update angle
+        if (this.vel.mag() > 0.1) {
+            this.angle = Math.atan2(this.vel.y, this.vel.x);
+        }
+
+        // Boundary wrap
+        if (this.pos.x < 0) this.pos.x = canvas.width;
+        if (this.pos.x > canvas.width) this.pos.x = 0;
+        if (this.pos.y < 0) this.pos.y = canvas.height;
+        if (this.pos.y > canvas.height) this.pos.y = 0;
+    }
+
+    applyForce(force) {
+        this.acc = this.acc.add(force);
+    }
+
+    eat() {
+        this.energy += CONFIG.foodEnergy;
+    }
+
+    draw(ctx) {
+        ctx.save();
+        ctx.translate(this.pos.x, this.pos.y);
+        ctx.rotate(this.angle);
+
+        // Body
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.moveTo(this.size, 0);
+        ctx.lineTo(-this.size / 2, -this.size);
+        ctx.lineTo(-this.size / 2, this.size);
+        ctx.closePath();
+        ctx.fill();
+
+        // Eye (direction indicator)
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(this.size / 2, 0, this.size / 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        // Vision circle (debug-ish, subtle)
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.1)';
+        ctx.beginPath();
+        ctx.arc(this.pos.x, this.pos.y, this.vision, 0, Math.PI * 2);
+        ctx.stroke();
+    }
 }
 
-function spawnPredator(x, y) {
-  return {
-    id: Date.now() + Math.random(),
-    x, y,
-    vx: (Math.random() - 0.5) * 1.5,
-    vy: (Math.random() - 0.5) * 1.5,
-    speed: 1.2 + Math.random() * 1.2,
-    size: 8 + Math.random() * 6,
-    vision: 120 + Math.random() * 80,
-    hunger: 100,
-    dead: false
-  };
-}
+// --- Simulation Engine ---
 
-/* ---------- Init ---------- */
 function init() {
-  state.creatures = [];
-  state.foods = [];
-  state.predators = [];
-  state.generation = 1;
-  state.frame = 0;
-  state.history = { pop: [], gen: [] };
-  for (let i = 0; i < state.settings.initialCreatures; i++) {
-    state.creatures.push(spawnCreature(
-      Math.random() * width, Math.random() * height, null, 1
-    ));
-  }
-  for (let i = 0; i < state.settings.foodAmount; i++) {
-    state.foods.push(spawnFood(Math.random() * width, Math.random() * height));
-  }
-  for (let i = 0; i < state.settings.predatorAmount; i++) {
-    state.predators.push(spawnPredator(Math.random() * width, Math.random() * height));
-  }
-  loadSettings();
-  updateStats();
-  drawGraph();
+    resize();
+    spawnCreatures(CONFIG.initialCreatures);
+    spawnFood(CONFIG.initialFood);
+    spawnPredators(CONFIG.initialPredators);
+    loop();
 }
 
-/* ---------- Settings ---------- */
-function loadSettings() {
-  try {
-    const raw = localStorage.getItem('evolution-lab-settings');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      state.settings = { ...DEFAULTS, ...parsed };
-      document.getElementById('foodAmount').value = state.settings.foodAmount;
-      document.getElementById('foodAmountVal').textContent = state.settings.foodAmount;
-      document.getElementById('predatorAmount').value = state.settings.predatorAmount;
-      document.getElementById('predatorAmountVal').textContent = state.settings.predatorAmount;
-      document.getElementById('mutationRate').value = state.settings.mutationRate * 100;
-      document.getElementById('mutationRateVal').textContent = Math.round(state.settings.mutationRate * 100) + '%';
-      document.getElementById('simSpeed').value = state.settings.simSpeed;
-      document.getElementById('simSpeedVal').textContent = state.settings.simSpeed + 'x';
+function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+
+function spawnCreatures(count) {
+    for (let i = 0; i < count; i++) {
+        state.creatures.push(new Creature(
+            Math.random() * canvas.width,
+            Math.random() * canvas.height
+        ));
     }
-  } catch (e) { console.error(e); }
 }
 
-function saveSettings() {
-  try {
-    localStorage.setItem('evolution-lab-settings', JSON.stringify(state.settings));
-    showMsg('הגדרות נשמרו');
-  } catch (e) { console.error(e); }
+function spawnFood(count) {
+    for (let i = 0; i < count; i++) {
+        state.foods.push(new Food(
+            Math.random() * canvas.width,
+            Math.random() * canvas.height
+        ));
+    }
 }
 
-/* ---------- UI bindings ---------- */
-function bindUI() {
-  const el = id => document.getElementById(id);
-  const sync = (id, val) => { const e = el(id); if (e) e.textContent = val; };
-
-  el('foodAmount').oninput = function() { state.settings.foodAmount = +this.value; sync('foodAmountVal', this.value); };
-  el('predatorAmount').oninput = function() { state.settings.predatorAmount = +this.value; sync('predatorAmountVal', this.value); };
-  el('mutationRate').oninput = function() { state.settings.mutationRate = +this.value / 100; sync('mutationRateVal', this.value + '%'); };
-  el('simSpeed').oninput = function() { state.settings.simSpeed = +this.value; sync('simSpeedVal', this.value + 'x'); };
-
-  el('btnPause').onclick = function() {
-    state.paused = !state.paused;
-    this.textContent = state.paused ? 'המשך' : 'השהה';
-  };
-  el('btnReset').onclick = init;
-  el('btnSave').onclick = saveSettings;
-  el('btnExport').onclick = function() {
-    const blob = new Blob([JSON.stringify({
-      creatures: state.creatures,
-      foods: state.foods,
-      predators: state.predators,
-      generation: state.generation,
-      frame: state.frame
-    }, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'evolution-lab-state.json'; a.click();
-    URL.revokeObjectURL(url);
-  };
-  el('btnImport').onclick = function() { el('importFile').click(); };
-  el('importFile').onchange = function(e) {
-    const f = e.target.files[0];
-    if (!f) return;
-    const r = new FileReader();
-    r.onload = ev => {
-      try {
-        const data = JSON.parse(ev.target.result);
-        state.creatures = data.creatures || [];
-        state.foods = data.foods || [];
-        state.predators = data.predators || [];
-        state.generation = data.generation || 1;
-        state.frame = data.frame || 0;
-        updateStats();
-        showMsg('מצב יובא');
-      } catch (err) { showMsg('שגיאה בייבוא'); }
-    };
-    r.readAsText(f);
-    e.target.value = '';
-  };
-
-  el('closeDetail').onclick = function() { el('detail-modal').classList.remove('open'); state.selectedId = null; };
-  canvas.addEventListener('click', onCanvasClick);
-  canvas.addEventListener('touchstart', e => {
-    e.preventDefault();
-    const t = e.touches[0];
-    onCanvasClick({ clientX: t.clientX, clientY: t.clientY });
-  }, { passive: false });
+function spawnPredators(count) {
+    for (let i = 0; i < count; i++) {
+        state.predators.push(new Predator(
+            Math.random() * canvas.width,
+            Math.random() * canvas.height
+        ));
+    }
 }
 
-function onCanvasClick(e) {
-  const rect = canvas.getBoundingClientRect();
-  const x = (e.clientX - rect.left) * (canvas.width / rect.width);
-  const y = (e.clientY - rect.top) * (canvas.height / rect.height);
-  let closest = null, minDist = 400;
-  for (const c of state.creatures) {
-    const d = Math.hypot(c.x - x, c.y - y);
-    if (d < minDist) { minDist = d; closest = c; }
-  }
-  state.selectedId = closest ? closest.id : null;
-  const modal = el('detail-modal');
-  if (closest) {
-    showCreatureDetail(closest);
-    modal.classList.add('open');
-  } else {
-    modal.classList.remove('open');
-  }
+function handleReproduction() {
+    const newCreatures = [];
+    for (let i = state.creatures.length - 1; i >= 0; i--) {
+        const c = state.creatures[i];
+        if (c.energy > CONFIG.reproductionEnergy) {
+            c.energy /= 2;
+            newCreatures.push(new Creature(c.pos.x, c.pos.y, c.dna));
+        }
+    }
+    state.creatures.push(...newCreatures);
+    if (newCreatures.length > 0) {
+        state.generation++;
+    }
 }
 
-/* ---------- Core simulation ---------- */
-function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+function handleDeath() {
+    for (let i = state.creatures.length - 1; i >= 0; i--) {
+        if (state.creatures[i].energy <= 0) {
+            state.creatures.splice(i, 1);
+        }
+    }
+}
 
-function step() {
-  if (state.paused) return;
-  const speed = state.settings.simSpeed;
-  for (let s = 0; s < speed; s++) {
-    updateCreatures();
-    updatePredators();
-    updateFoods();
+function handlePredatorEating() {
+    for (let i = state.predators.length - 1; i >= 0; i--) {
+        const p = state.predators[i];
+        if (p.energy <= 0) {
+            state.predators.splice(i, 1);
+            continue;
+        }
+        for (let j = state.creatures.length - 1; j >=0; j--) {
+            const c = state.creatures[j];
+            const dist = p.pos.distance(c.pos);
+            if (dist < p.size + c.size) {
+                p.energy += c.energy * 0.5;
+                state.creatures.splice(j, 1);
+            }
+        }
+    }
+}
+
+function update() {
+    state.foods.forEach(f => f.update());
+    state.creatures.forEach(c => c.update());
+    state.predators.forEach(p => p.update());
+
+    handlePredatorEating();
+    handleDeath();
     handleReproduction();
-    cleanup();
-    state.frame++;
-    if (state.frame % 60 === 0) {
-      state.generation++;
-      recordHistory();
+
+    if (state.foods.length < CONFIG.initialFood) {
+        spawnFood(CONFIG.initialFood - state.foods.length);
     }
-  }
-  updateStats();
-  if (state.frame % 30 === 0) drawGraph();
-  draw();
-  requestAnimationFrame(step);
-}
-
-function updateCreatures() {
-  for (const c of state.creatures) {
-    if (c.dead || c.eaten) continue;
-    c.brain.energy -= 0.15 + c.brain.size * 0.02;
-    c.brain.age++;
-
-    // Find nearest food
-    let nearestFood = null, foodDist = Infinity;
-    for (const f of state.foods) {
-      if (f.eaten) continue;
-      const d = dist(c, f);
-      if (d < foodDist) { foodDist = d; nearestFood = f; }
-    }
-
-    // Find nearest predator
-    let nearestPred = null, predDist = Infinity;
-    for (const p of state.predators) {
-      if (p.dead) continue;
-      const d = dist(c, p);
-      if (d < predDist) { predDist = d; nearestPred = p; }
-    }
-
-    // Decision: flee if predator close and fear high
-    const flee = nearestPred && predDist < c.brain.vision * c.brain.fear;
-    const target = flee ? nearestPred : (nearestFood && foodDist < c.brain.vision ? nearestFood : null);
-
-    let tx = c.x, ty = c.y;
-    if (target) {
-      const dx = target.x - c.x, dy = target.y - c.y;
-      const d = Math.hypot(dx, dy);
-      if (d > 0) {
-        const fx = flee ? -dx / d : dx / d;
-        const fy = flee ? -dy / d : dy / d;
-        c.vx = fx * c.brain.speed;
-        c.vy = fy * c.brain.speed;
-        tx = c.x + c.vx;
-        ty = c.y + c.vy;
-      }
-    } else {
-      c.vx *= 0.9; c.vy *= 0.9;
-      tx = c.x + c.vx;
-      ty = c.y + c.vy;
-    }
-
-    // Bounds
-    if (tx < 0 || tx > width) c.vx *= -1;
-    if (ty < 0 || ty > height) c.vy *= -1;
-    c.x += c.vx; c.y += c.vy;
-
-    // Eat food
-    if (nearestFood && foodDist < c.brain.size + 4 && !nearestFood.eaten) {
-      nearestFood.eaten = true;
-      c.brain.energy += 40;
-    }
-
-    // Eaten by predator
-    if (nearestPred && predDist < c.brain.size + nearestPred.size) {
-      c.eaten = true;
-      nearestPred.hunger += 60;
-    }
-
-    // Death
-    if (c.brain.energy <= 0 || c.brain.age >= c.brain.maxAge) c.dead = true;
-  }
-}
-
-function updatePredators() {
-  for (const p of state.predators) {
-    if (p.dead) continue;
-    p.hunger -= 0.1;
-    let target = null, best = Infinity;
-    for (const c ofstate.creatures) {
-      if (c.dead || c.eaten) continue;
-      const d = Math.hypot(c.x - p.x, c.y - p.y);
-      if (d < p.brain.vision && d < best) { best = d; target = c; }
-    }
-
-    let tx = p.x, ty = p.y;
-    if (target) {
-      const dx = target.x - p.x, dy = target.y - p.y;
-      const d = Math.hypot(dx, dy);
-      if (d > 0) {
-        p.vx = (dx / d) * p.brain.speed;
-        p.vy = (dy / d) * p.brain.speed;
-        tx = p.x + p.vx;
-        ty = p.y + p.vy;
-      }
-    } else {
-      p.vx *= 0.9; p.vy *= 0.9;
-      tx = p.x + p.vx;
-      ty = p.y + p.vy;
-    }
-
-    if (tx < 0 || tx > width) p.vx *= -1;
-    if (ty < 0 || ty > height) p.vy *= -1;
-    p.x += p.vx; p.y += p.vy;
-
-    if (target && best < p.brain.size + target.size) {
-      target.eaten = true;
-      p.hunger += 80;
-    }
-
-    if (p.hunger <= 0 || p.age >= p.maxAge) p.dead = true;
-  }
-}
-
-function updateFood() {
-  for (const f of state.food) {
-    if (!f.eaten) continue;
-    f.x = Math.random() * width;
-    f.y = Math.random() * height;
-    f.eaten = false;
-  }
-}
-
-function spawnCreatures() {
-  while (state.creatures.length < 10) {
-    state.creatures.push(createCreature(Math.random() * width, Math.random() * height));
-  }
-}
-
-function spawnPredators() {
-  while (state.predators.length < 2) {
-    state.predators.push(createPredator(Math.random() * width, Math.random() * height));
-  }
 }
 
 function draw() {
-  ctx.clearRect(0, 0, width, height);
-
-  for (const f of state.food) {
-    if (f.eaten) continue;
-    ctx.fillStyle = '#4ade80';
-    ctx.beginPath();
-    ctx.arc(f.x, f.y, 3, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  for (const c of state.creatures) {
-    if (c.dead || c.eaten) continue;
-    ctx.fillStyle = c.brain.color;
-    ctx.beginPath();
-    ctx.arc(c.x, c.y, c.brain.size, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  for (const p of state.predators) {
-    if (p.dead) continue;
-    ctx.fillStyle = '#ef4444';
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.brain.size, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  requestAnimationFrame(draw);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    state.foods.forEach(f => f.draw(ctx));
+    state.creatures.forEach(c => c.draw(ctx));
+    state.predators.forEach(p => p.draw(ctx));
 }
 
 function loop() {
-  updateCreatures();
-  updatePredators();
-  updateFood();
-  spawnCreatures();
-  spawnPredators();
-  draw();
+    update();
+    draw();
+    requestAnimationFrame(loop);
+}
+
+function init() {
+    spawnCreatures(CONFIG.initialCreatures);
+    spawnFood(CONFIG.initialFood);
+    spawnPredators(CONFIG.initialPredators);
+    loop();
 }
 
 init();
-loop();
 </script>
 </body>
 </html>
