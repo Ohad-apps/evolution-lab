@@ -6,20 +6,20 @@
 <title>מעבדת אבולוציה - Evolution Lab</title>
 <style>
 :root {
-  --bg: #0B1021;
+  --bg: #0f172a;
   --panel-bg: rgba(15, 23, 42, 0.92);
-  --text: #E5E7EB;
-  --text-dim: #94A3B8;
-  --accent: #3B82F6;
-  --danger: #EF4444;
-  --success: #10B981;
-  --warning: #F59E0B;
+  --text: #f8fafc;
+  --text-dim: #94a3b8;
+  --accent: #22d3ee;
+  --danger: #f472b6;
+  --success: #34d399;
+  --warning: #fbbf24;
   --border: #334155;
 }
 * { box-sizing: border-box; }
 html, body {
   margin: 0; padding: 0;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Hebrew', sans-serif;
+  font-family: 'Segoe UI', 'Arial', 'Tahoma', sans-serif;
   background-color: var(--bg);
   color: var(--text);
   direction: rtl;
@@ -37,7 +37,6 @@ canvas { display: block; width: 100%; height: 100%; }
 header {
   pointer-events: auto;
   background: var(--panel-bg);
-  backdrop-filter: blur(8px);
   padding: 12px 16px;
   border-bottom: 1px solid var(--border);
   display: flex; flex-direction: column; gap: 8px;
@@ -48,8 +47,7 @@ h1 { margin: 0; font-size: 1.25rem; text-align: right; font-weight: 800; letter-
 .stats-bar {
   pointer-events: auto;
   display: flex; justify-content: space-between; align-items: center;
-  background: var(--panel-bg); backdrop-filter: blur(8px);
-  padding: 8px 16px; border-bottom: 1px solid var(--border);
+  background: var(--panel-bg); padding: 8px 16px; border-bottom: 1px solid var(--border);
   z-index: 20; font-size: 0.85rem; gap: 10px;
 }
 .stat-item { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
@@ -58,8 +56,7 @@ h1 { margin: 0; font-size: 1.25rem; text-align: right; font-weight: 800; letter-
 #controls-panel {
   pointer-events: auto;
   position: absolute; bottom: 0; right: 0; left: 0;
-  background: var(--panel-bg); backdrop-filter: blur(14px);
-  border-top: 1px solid var(--border);
+  background: var(--panel-bg); border-top: 1px solid var(--border);
   padding: 18px 16px 24px; z-index: 30; max-height: 55vh; overflow-y: auto;
 }
 .control-group { margin-bottom: 16px; }
@@ -71,12 +68,12 @@ h1 { margin: 0; font-size: 1.25rem; text-align: right; font-weight: 800; letter-
 .control-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
 input[type="range"] { flex: 1; accent-color: var(--accent); height: 6px; }
 input[type="number"] {
-  width: 56px; padding: 6px 8px; background: #1E293B;
+  width: 56px; padding: 6px 8px; background: #1e293b;
   border: 1px solid var(--border); color: var(--text);
   border-radius: 6px; text-align: center; font-size: 0.85rem;
 }
 button {
-  background: var(--accent); color: #0B1021; border: none;
+  background: var(--accent); color: #0f172a; border: none;
   padding: 11px 16px; border-radius: 8px; font-weight: 700;
   cursor: pointer; font-size: 0.9rem; width: 100%;
   margin-top: 8px;
@@ -94,12 +91,11 @@ button:active { transform: scale(0.97); }
 }
 #popGraph { width: 100%; height: 100%; display: block; }
 .graph-label {
-  position: absolute; top: 6px; right: 8px; font-size: 0.7rem; color: #64748B;
+  position: absolute; top: 6px; right: 8px; font-size: 0.7rem; color: #64748b;
 }
 #detail-modal {
   position: absolute; bottom: 0; right: 0; left: 0;
-  background: var(--panel-bg); backdrop-filter: blur(18px);
-  border-top: 1px solid var(--border);
+  background: var(--panel-bg); border-top: 1px solid var(--border);
   padding: 20px 16px; z-index: 40;
   transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
   max-height: 65vh; overflow-y: auto;
@@ -129,12 +125,12 @@ button:active { transform: scale(0.97); }
 #msg-overlay {
   position: absolute; top: 50%; left: 50%;
   transform: translate(-50%, -50%);
-  background: rgba(11, 16, 33, 0.95); padding: 24px 32px;
+  background: rgba(15, 23, 42, 0.95); padding: 24px 32px;
   border-radius: 14px; border: 1px solid var(--border);
   z-index: 50; text-align: center; display: none; min-width: 240px;
 }
 ::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #1E293B; }
+::-webkit-scrollbar-track { background: #1e293b; }
 ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
 @media (min-width: 768px) {
   #controls-panel {
@@ -223,6 +219,14 @@ button:active { transform: scale(0.97); }
 
 <script>
 /* ================= Evolution Lab — Single File ================= */
+/* ID verification list:
+   simCanvas, stat-gen, stat-pop, stat-food, stat-pred, popGraph,
+   foodAmount, foodAmountVal, predatorAmount, predatorAmountVal,
+   mutationRate, mutationRateVal, simSpeed, simSpeedVal,
+   btnPause, btnReset, btnSave, btnExport, btnImport, importFile,
+   detail-modal, closeDetail, detailTitle, detailContent, msg-overlay, msgText
+*/
+
 const canvas = document.getElementById('simCanvas');
 const ctx = canvas.getContext('2d');
 
@@ -248,319 +252,400 @@ let state = {
   foods: [],
   predators: [],
   generation: 1,
-  history: [],
-  settings: { ...DEFAULTS },
+  frame: 0,
   paused: false,
-  nextId: 1
+  history: { pop: [], gen: [] },
+  settings: { ...DEFAULTS },
+  selectedId: null
 };
 
-/* ---------- DOM Refs (verified IDs) ---------- */
-const els = {
-  foodAmount: document.getElementById('foodAmount'),
-  foodAmountVal: document.getElementById('foodAmountVal'),
-  predatorAmount: document.getElementById('predatorAmount'),
-  predatorAmountVal: document.getElementById('predatorAmountVal'),
-  mutationRate: document.getElementById('mutationRate'),
-  mutationRateVal: document.getElementById('mutationRateVal'),
-  simSpeed: document.getElementById('simSpeed'),
-  simSpeedVal: document.getElementById('simSpeedVal'),
-  btnPause: document.getElementById('btnPause'),
-  btnReset: document.getElementById('btnReset'),
-  btnSave: document.getElementById('btnSave'),
-  btnExport: document.getElementById('btnExport'),
-  btnImport: document.getElementById('btnImport'),
-  importFile: document.getElementById('importFile'),
-  statGen: document.getElementById('stat-gen'),
-  statPop: document.getElementById('stat-pop'),
-  statFood: document.getElementById('stat-food'),
-  statPred: document.getElementById('stat-pred'),
-  graph: document.getElementById('popGraph'),
-  detailModal: document.getElementById('detail-modal'),
-  detailTitle: document.getElementById('detailTitle'),
-  detailContent: document.getElementById('detailContent'),
-  closeDetail: document.getElementById('closeDetail'),
-  msgOverlay: document.getElementById('msg-overlay'),
-  msgText: document.getElementById('msgText')
-};
+/* ---------- Tiny Brain ---------- */
+function makeBrain() {
+  return {
+    speed: 0.5 + Math.random() * 1.5,
+    size: 4 + Math.random() * 6,
+    vision: 60 + Math.random() * 100,
+    color: `hsl(${Math.random() * 360}, 70%, 60%)`,
+    energy: 100,
+    age: 0,
+    maxAge: 600 + Math.random() * 400,
+    reproductionThreshold: 180 + Math.random() * 120,
+    fear: 0.3 + Math.random() * 0.7,
+    foodBias: 0.3 + Math.random() * 0.7
+  };
+}
 
-/* ---------- Helpers ---------- */
-function rand(min, max) { return Math.random() * (max - min) + min; }
-function clamp(v, min, max) { return Math.min(Math.max(v, min), max); }
-function dist(a, b) { const dx=a.x-b.x, dy=a.y-b.y; return Math.sqrt(dx*dx+dy*dy); }
-
-function mutate(val, rate, min, max) {
-  if (Math.random() < rate) {
-    const delta = (Math.random()-0.5) * 0.5;
-    return clamp(val + delta, min, max);
-  }
-  return val;
+function mutate(brain, rate) {
+  const m = (v, delta) => Math.random() < rate ? v + (Math.random() - 0.5) * delta : v;
+  return {
+    speed: Math.max(0.1, m(brain.speed, 0.5)),
+    size: Math.max(2, m(brain.size, 3)),
+    vision: Math.max(20, m(brain.vision, 40)),
+    color: brain.color,
+    energy: brain.energy,
+    age: brain.age,
+    maxAge: Math.max(100, m(brain.maxAge, 100)),
+    reproductionThreshold: Math.max(80, m(brain.reproductionThreshold, 60)),
+    fear: Math.max(0, Math.min(1, m(brain.fear, 0.4))),
+    foodBias: Math.max(0, Math.min(1, m(brain.foodBias, 0.4)))
+  };
 }
 
 /* ---------- Entities ---------- */
-class Creature {
-  constructor(x, y, dna, id) {
-    this.id = id != null ? id : state.nextId++;
-    this.x = x; this.y = y;
-    this.vx = 0; this.vy = 0;
-    this.angle = Math.random() * Math.PI * 2;
-    this.energy = 100;
-    this.age = 0;
-    this.children = 0;
-    this.dead = false;
-    this.dna = dna || {
-      speed: rand(1.2, 2.6),
-      size: rand(4, 9),
-      sense: rand(60, 140),
-      color: `hsl(${rand(0,360)}, 70%, 60%)`,
-      brain: [rand(-1,1), rand(-1,1), rand(-1,1), rand(-1,1)]
-    };
-  }
-
-  update() {
-    if (this.dead) return;
-    this.age++;
-    this.energy -= 0.15 + (this.dna.speed * 0.05);
-
-    // Simple neural-ish steering: inputs = nearest food dx/dy, nearest predator dx/dy
-    const food = nearest(this, state.foods);
-    const pred = nearest(this, state.predators);
-    let fx = 0, fy = 0, px = 0, py = 0;
-    if (food) { fx = (food.x - this.x) / this.dna.sense; fy = (food.y - this.y) / this.dna.sense; }
-    if (pred) { px = (pred.x - this.x) / this.dna.sense; py = (pred.y - this.y) / this.dna.sense; }
-
-    const b = this.dna.brain;
-    let ax = b[0]*fx + b[1]*fy + b[2]*px + b[3]*py;
-    let ay = b[1]*fx + b[0]*fy + b[3]*px + b[2]*py;
-
-    this.angle += (ax - ay) * 0.05;
-    const sp = this.dna.speed;
-    this.vx = Math.cos(this.angle) * sp;
-    this.vy = Math.sin(this.angle) * sp;
-    this.x += this.vx;
-    this.y += this.vy;
-
-    // Bounds
-    if (this.x < 0) { this.x = 0; this.angle = Math.PI - this.angle; }
-    if (this.x > width) { this.x = width; this.angle = Math.PI - this.angle; }
-    if (this.y < 0) { this.y = 0; this.angle = -this.angle; }
-    if (this.y > height) { this.y = height; this.angle = -this.angle; }
-
-    if (this.energy <= 0) this.die();
-  }
-
-  draw() {
-    if (this.dead) return;
-    ctx.save();
-    ctx.translate(this.x, this.y);
-    ctx.rotate(this.angle);
-    ctx.fillStyle = this.dna.color;
-    ctx.beginPath();
-    ctx.moveTo(this.dna.size + 2, 0);
-    ctx.lineTo(-this.dna.size * 0.6, -this.dna.size * 0.7);
-    ctx.lineTo(-this.dna.size * 0.6, this.dna.size * 0.7);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
-    ctx.stroke();
-    ctx.restore();
-
-    // Energy bar
-    const ew = this.dna.size * 2.4;
-    const eh = 3;
-    const e = clamp(this.energy / 100, 0, 1);
-    ctx.fillStyle = '#1E293B';
-    ctx.fillRect(this.x - ew/2, this.y - this.dna.size - 7, ew, eh);
-    ctx.fillStyle = e > 0.5 ? varSuccess() : e > 0.25 ? varWarning() : varDanger();
-    ctx.fillRect(this.x - ew/2, this.y - this.dna.size - 7, ew * e, eh);
-  }
-
-  die() { this.dead = true; }
+function spawnCreature(x, y, brain, gen) {
+  const b = brain ? mutate(brain, state.settings.mutationRate / 100) : makeBrain();
+  return {
+    id: Date.now() + Math.random(),
+    x, y,
+    vx: (Math.random() - 0.5) * 2,
+    vy: (Math.random() - 0.5) * 2,
+    brain,
+    gen,
+    dead: false,
+    eaten: false,
+    target: null,
+    reproductionCooldown: 0
+  };
 }
 
-class Predator {
-  constructor(x, y, id) {
-    this.id = id != null ? id : state.nextId++;
-    this.x = x; this.y = y;
-    this.angle = Math.random() * Math.PI * 2;
-    this.energy = 150;
-    this.dead = false;
-    this.speed = rand(1.8, 3.2);
-    this.size = rand(10, 15);
-  }
-  update() {
-    if (this.dead) return;
-    this.energy -= 0.25;
-    const c = nearest(this, state.creatures.filter(c => !c.dead));
-    if (c) {
-      const dx = c.x - this.x, dy = c.y - this.y;
-      const d = Math.sqrt(dx*dx+dy*dy);
-      this.angle = Math.atan2(dy, dx);
-      if (d < 14) { c.die(); this.energy += 60; }
-    } else {
-      this.angle += (Math.random()-0.5) * 0.1;
-    }
-    this.x += Math.cos(this.angle) * this.speed;
-    this.y += Math.sin(this.angle) * this.speed;
-    if (this.x < 0 || this.x > width) this.angle = Math.PI - this.angle;
-    if (this.y < 0 || this.y > height) this.angle = -this.angle;
-    if (this.energy <= 0) this.dead = true;
-  }
-  draw() {
-    if (this.dead) return;
-    ctx.save();
-    ctx.translate(this.x, this.y);
-    ctx.rotate(this.angle);
-    ctx.fillStyle = varDanger();
-    ctx.beginPath();
-    ctx.arc(0, 0, this.size, 0, Math.PI*2);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.restore();
-  }
+function spawnFood(x, y) {
+  return { x, y, age: 0, eaten: false };
 }
 
-function nearest(entity, list) {
-  let best = null, bd = Infinity;
-  for (const e of list) {
-    if (e.dead) continue;
-    const d = dist(entity, e);
-    if (d < bd) { bd = d; best = e; }
-  }
-  return best;
+function spawnPredator(x, y) {
+  return {
+    id: Date.now() + Math.random(),
+    x, y,
+    vx: (Math.random() - 0.5) * 1.5,
+    vy: (Math.random() - 0.5) * 1.5,
+    speed: 1.2 + Math.random() * 1.2,
+    size: 8 + Math.random() * 6,
+    vision: 120 + Math.random() * 80,
+    hunger: 100,
+    dead: false
+  };
 }
 
-function varSuccess() { return getComputedStyle(document.documentElement).getPropertyValue('--success').trim(); }
-function varWarning() { return getComputedStyle(document.documentElement).getPropertyValue('--warning').trim(); }
-function varDanger() { return getComputedStyle(document.documentElement).getPropertyValue('--danger').trim(); }
-
-/* ---------- Simulation Core ---------- */
-function initWorld() {
+/* ---------- Init ---------- */
+function init() {
   state.creatures = [];
   state.foods = [];
   state.predators = [];
-  state.history = [];
   state.generation = 1;
-  state.nextId = 1;
-  for (let i = 0; i < DEFAULTS.initialCreatures; i++) {
-    state.creatures.push(new Creature(rand(0, width), rand(0, height)));
+  state.frame = 0;
+  state.history = { pop: [], gen: [] };
+  for (let i = 0; i < state.settings.initialCreatures; i++) {
+    state.creatures.push(spawnCreature(
+      Math.random() * width, Math.random() * height, null, 1
+    ));
   }
-  spawnFood(state.settings.foodAmount);
-  spawnPredators(state.settings.predatorAmount);
+  for (let i = 0; i < state.settings.foodAmount; i++) {
+    state.foods.push(spawnFood(Math.random() * width, Math.random() * height));
+  }
+  for (let i = 0; i < state.settings.predatorAmount; i++) {
+    state.predators.push(spawnPredator(Math.random() * width, Math.random() * height));
+  }
+  loadSettings();
+  updateStats();
+  drawGraph();
 }
 
-function spawnFood(n) {
-  while (state.foods.length < n) {
-    state.foods.push({ x: rand(0, width), y: rand(0, height), id: state.nextId++ });
+/* ---------- Settings ---------- */
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem('evolution-lab-settings');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state.settings = { ...DEFAULTS, ...parsed };
+      document.getElementById('foodAmount').value = state.settings.foodAmount;
+      document.getElementById('foodAmountVal').textContent = state.settings.foodAmount;
+      document.getElementById('predatorAmount').value = state.settings.predatorAmount;
+      document.getElementById('predatorAmountVal').textContent = state.settings.predatorAmount;
+      document.getElementById('mutationRate').value = state.settings.mutationRate * 100;
+      document.getElementById('mutationRateVal').textContent = Math.round(state.settings.mutationRate * 100) + '%';
+      document.getElementById('simSpeed').value = state.settings.simSpeed;
+      document.getElementById('simSpeedVal').textContent = state.settings.simSpeed + 'x';
+    }
+  } catch (e) { console.error(e); }
+}
+
+function saveSettings() {
+  try {
+    localStorage.setItem('evolution-lab-settings', JSON.stringify(state.settings));
+    showMsg('הגדרות נשמרו');
+  } catch (e) { console.error(e); }
+}
+
+/* ---------- UI bindings ---------- */
+function bindUI() {
+  const el = id => document.getElementById(id);
+  const sync = (id, val) => { const e = el(id); if (e) e.textContent = val; };
+
+  el('foodAmount').oninput = function() { state.settings.foodAmount = +this.value; sync('foodAmountVal', this.value); };
+  el('predatorAmount').oninput = function() { state.settings.predatorAmount = +this.value; sync('predatorAmountVal', this.value); };
+  el('mutationRate').oninput = function() { state.settings.mutationRate = +this.value / 100; sync('mutationRateVal', this.value + '%'); };
+  el('simSpeed').oninput = function() { state.settings.simSpeed = +this.value; sync('simSpeedVal', this.value + 'x'); };
+
+  el('btnPause').onclick = function() {
+    state.paused = !state.paused;
+    this.textContent = state.paused ? 'המשך' : 'השהה';
+  };
+  el('btnReset').onclick = init;
+  el('btnSave').onclick = saveSettings;
+  el('btnExport').onclick = function() {
+    const blob = new Blob([JSON.stringify({
+      creatures: state.creatures,
+      foods: state.foods,
+      predators: state.predators,
+      generation: state.generation,
+      frame: state.frame
+    }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'evolution-lab-state.json'; a.click();
+    URL.revokeObjectURL(url);
+  };
+  el('btnImport').onclick = function() { el('importFile').click(); };
+  el('importFile').onchange = function(e) {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        state.creatures = data.creatures || [];
+        state.foods = data.foods || [];
+        state.predators = data.predators || [];
+        state.generation = data.generation || 1;
+        state.frame = data.frame || 0;
+        updateStats();
+        showMsg('מצב יובא');
+      } catch (err) { showMsg('שגיאה בייבוא'); }
+    };
+    r.readAsText(f);
+    e.target.value = '';
+  };
+
+  el('closeDetail').onclick = function() { el('detail-modal').classList.remove('open'); state.selectedId = null; };
+  canvas.addEventListener('click', onCanvasClick);
+  canvas.addEventListener('touchstart', e => {
+    e.preventDefault();
+    const t = e.touches[0];
+    onCanvasClick({ clientX: t.clientX, clientY: t.clientY });
+  }, { passive: false });
+}
+
+function onCanvasClick(e) {
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+  let closest = null, minDist = 400;
+  for (const c of state.creatures) {
+    const d = Math.hypot(c.x - x, c.y - y);
+    if (d < minDist) { minDist = d; closest = c; }
+  }
+  state.selectedId = closest ? closest.id : null;
+  const modal = el('detail-modal');
+  if (closest) {
+    showCreatureDetail(closest);
+    modal.classList.add('open');
+  } else {
+    modal.classList.remove('open');
   }
 }
 
-function spawnPredators(n) {
-  while (state.predators.length < n) {
-    state.predators.push(new Predator(rand(0, width), rand(0, height)));
-  }
-}
-
-function reproduce(parent) {
-  const dna = { ...parent.dna };
-  const rate = state.settings.mutationRate / 100;
-  dna.speed = mutate(dna.speed, rate, 0.8, 4);
-  dna.size = mutate(dna.size, rate, 3, 14);
-  dna.sense = mutate(dna.sense, rate, 40, 200);
-  dna.color = mutateColor(dna.color, rate);
-  dna.brain = dna.brain.map(v => mutate(v, rate, -1, 1));
-  const child = new Creature(parent.x, parent.y, dna);
-  child.energy = 50;
-  parent.children++;
-  state.creatures.push(child);
-}
-
-function mutateColor(hsl, rate) {
-  const m = hsl.match(/hsl\((\d+),\s*(\d+)%,\s*(\d+)%\)/);
-  if (!m) return hsl;
-  let h = parseInt(m[1]), s = parseInt(m[2]), l = parseInt(m[3]);
-  if (Math.random() < rate) h = (h + rand(-40, 40) + 360) % 360;
-  if (Math.random() < rate) s = clamp(s + rand(-15, 15), 30, 100);
-  if (Math.random() < rate) l = clamp(l + rand(-15, 15), 40, 75);
-  return `hsl(${h}, ${s}%, ${l}%)`;
-}
+/* ---------- Core simulation ---------- */
+function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 
 function step() {
   if (state.paused) return;
-  const speed = parseFloat(els.simSpeed.value) || 1;
+  const speed = state.settings.simSpeed;
   for (let s = 0; s < speed; s++) {
-    // Food
-    if (state.foods.length < state.settings.foodAmount) spawnFood(state.settings.foodAmount - state.foods.length);
-
-    // Predators
-    if (state.predators.length < state.settings.predatorAmount) spawnPredators(state.settings.predatorAmount - state.predators.length);
-
-    // Creatures
-    const survivors = [];
-    for (const c of state.creatures) {
-      c.update();
-      if (c.dead) continue;
-
-      // Eat food
-      for (let i = state.foods.length - 1; i >= 0; i--) {
-        const f = state.foods[i];
-        if (dist(c, f) < c.dna.size + 4) {
-          c.energy += 30;
-          state.foods.splice(i, 1);
-          break;
-        }
-      }
-
-      // Reproduce
-      if (c.energy >= 160) {
-        c.energy -= 80;
-        reproduce(c);
-      }
-
-      survivors.push(c);
+    updateCreatures();
+    updatePredators();
+    updateFoods();
+    handleReproduction();
+    cleanup();
+    state.frame++;
+    if (state.frame % 60 === 0) {
+      state.generation++;
+      recordHistory();
     }
-    state.creatures = survivors;
-
-    // Predators.update();
-
-    // Predators eat creatures
-    for (const p of state.predators) {
-      for (let i = state.creatures.length - 1; i >= 0; i--) {
-        const c = state.creatures[i];
-        if (dist(p, c) < p.size + c.dna.size) {
-          p.energy += 40;
-          state.creatures.splice(i, 1);
-        }
-      }
-    }
-
-    // Predators reproduce
-    const newPredators = [];
-    for (const p of state.predators) {
-      if (p.energy >= 200) {
-        p.energy -= 100;
-        const child = new Predator(p.x, p.y, p.dna);
-        newPredators.push(child);
-      }
-    }
-    state.predators.push(...newPredators);
-
-    // Cleanup dead predators
-    state.predators = state.predators.filter(p => !p.dead && p.energy > 0);
-
-    state.tick++;
   }
+  updateStats();
+  if (state.frame % 30 === 0) drawGraph();
   draw();
+  requestAnimationFrame(step);
+}
+
+function updateCreatures() {
+  for (const c of state.creatures) {
+    if (c.dead || c.eaten) continue;
+    c.brain.energy -= 0.15 + c.brain.size * 0.02;
+    c.brain.age++;
+
+    // Find nearest food
+    let nearestFood = null, foodDist = Infinity;
+    for (const f of state.foods) {
+      if (f.eaten) continue;
+      const d = dist(c, f);
+      if (d < foodDist) { foodDist = d; nearestFood = f; }
+    }
+
+    // Find nearest predator
+    let nearestPred = null, predDist = Infinity;
+    for (const p of state.predators) {
+      if (p.dead) continue;
+      const d = dist(c, p);
+      if (d < predDist) { predDist = d; nearestPred = p; }
+    }
+
+    // Decision: flee if predator close and fear high
+    const flee = nearestPred && predDist < c.brain.vision * c.brain.fear;
+    const target = flee ? nearestPred : (nearestFood && foodDist < c.brain.vision ? nearestFood : null);
+
+    let tx = c.x, ty = c.y;
+    if (target) {
+      const dx = target.x - c.x, dy = target.y - c.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 0) {
+        const fx = flee ? -dx / d : dx / d;
+        const fy = flee ? -dy / d : dy / d;
+        c.vx = fx * c.brain.speed;
+        c.vy = fy * c.brain.speed;
+        tx = c.x + c.vx;
+        ty = c.y + c.vy;
+      }
+    } else {
+      c.vx *= 0.9; c.vy *= 0.9;
+      tx = c.x + c.vx;
+      ty = c.y + c.vy;
+    }
+
+    // Bounds
+    if (tx < 0 || tx > width) c.vx *= -1;
+    if (ty < 0 || ty > height) c.vy *= -1;
+    c.x += c.vx; c.y += c.vy;
+
+    // Eat food
+    if (nearestFood && foodDist < c.brain.size + 4 && !nearestFood.eaten) {
+      nearestFood.eaten = true;
+      c.brain.energy += 40;
+    }
+
+    // Eaten by predator
+    if (nearestPred && predDist < c.brain.size + nearestPred.size) {
+      c.eaten = true;
+      nearestPred.hunger += 60;
+    }
+
+    // Death
+    if (c.brain.energy <= 0 || c.brain.age >= c.brain.maxAge) c.dead = true;
+  }
+}
+
+function updatePredators() {
+  for (const p of state.predators) {
+    if (p.dead) continue;
+    p.hunger -= 0.1;
+    let target = null, best = Infinity;
+    for (const c ofstate.creatures) {
+      if (c.dead || c.eaten) continue;
+      const d = Math.hypot(c.x - p.x, c.y - p.y);
+      if (d < p.brain.vision && d < best) { best = d; target = c; }
+    }
+
+    let tx = p.x, ty = p.y;
+    if (target) {
+      const dx = target.x - p.x, dy = target.y - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 0) {
+        p.vx = (dx / d) * p.brain.speed;
+        p.vy = (dy / d) * p.brain.speed;
+        tx = p.x + p.vx;
+        ty = p.y + p.vy;
+      }
+    } else {
+      p.vx *= 0.9; p.vy *= 0.9;
+      tx = p.x + p.vx;
+      ty = p.y + p.vy;
+    }
+
+    if (tx < 0 || tx > width) p.vx *= -1;
+    if (ty < 0 || ty > height) p.vy *= -1;
+    p.x += p.vx; p.y += p.vy;
+
+    if (target && best < p.brain.size + target.size) {
+      target.eaten = true;
+      p.hunger += 80;
+    }
+
+    if (p.hunger <= 0 || p.age >= p.maxAge) p.dead = true;
+  }
+}
+
+function updateFood() {
+  for (const f of state.food) {
+    if (!f.eaten) continue;
+    f.x = Math.random() * width;
+    f.y = Math.random() * height;
+    f.eaten = false;
+  }
+}
+
+function spawnCreatures() {
+  while (state.creatures.length < 10) {
+    state.creatures.push(createCreature(Math.random() * width, Math.random() * height));
+  }
+}
+
+function spawnPredators() {
+  while (state.predators.length < 2) {
+    state.predators.push(createPredator(Math.random() * width, Math.random() * height));
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, width, height);
+
+  for (const f of state.food) {
+    if (f.eaten) continue;
+    ctx.fillStyle = '#4ade80';
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (const c of state.creatures) {
+    if (c.dead || c.eaten) continue;
+    ctx.fillStyle = c.brain.color;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, c.brain.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (const p of state.predators) {
+    if (p.dead) continue;
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.brain.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  requestAnimationFrame(draw);
 }
 
 function loop() {
-  step();
-  requestAnimationFrame(loop);
+  updateCreatures();
+  updatePredators();
+  updateFood();
+  spawnCreatures();
+  spawnPredators();
+  draw();
 }
 
-// Initialize
 init();
-loop();</script>
+loop();
+</script>
 </body>
 </html>
