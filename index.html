@@ -6,14 +6,14 @@
 <title>מעבדת אבולוציה - Evolution Lab</title>
 <style>
 :root {
-  --bg: #0a0a0a;
-  --panel-bg: rgba(10, 10, 10, 0.85);
-  --text: #f5f5f5;
-  --text-dim: #e0e0e0;
-  --accent: #2196f3;
-  --danger: #ff5252;
-  --success: #4caf50;
-  --border: #333;
+  --bg: #0f172a;
+  --panel-bg: rgba(30, 41, 59, 0.9);
+  --text: #f8fafc;
+  --text-dim: #94a3b8;
+  --accent: #38bdf8;
+  --danger: #ef4444;
+  --success: #22c55e;
+  --border: #334155;
 }
 * { box-sizing: border-box; }
 html, body {
@@ -69,22 +69,22 @@ h1 { margin: 0; font-size: 1.2rem; text-align: right; font-weight: 700; }
 .control-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 input[type="range"] { flex: 1; accent-color: var(--accent); }
 input[type="number"] {
-  width: 60px; padding: 6px; background: #1a1a1a;
+  width: 60px; padding: 6px; background: #1e293b;
   border: 1px solid var(--border); color: var(--text);
   border-radius: 4px; text-align: center;
 }
 button {
-  background: var(--accent); color: white; border: none;
+  background: var(--accent); color: #0f172a; border: none;
   padding: 10px 16px; border-radius: 6px; font-weight: 600;
   cursor: pointer; font-size: 0.9rem; width: 100%;
 }
-button.secondary { background: #333; }
+button.secondary { background: #334155; color: var(--text); }
 button.danger { background: var(--danger); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 #graph-container {
   pointer-events: auto;
   position: absolute; top: 60px; left: 16px; right: 16px;
-  height: 120px; background: rgba(0,0,0,0.6);
+  height: 120px; background: rgba(15, 23, 42, 0.6);
   border: 1px solid var(--border); border-radius: 8px;
   z-index: 20; padding: 8px;
 }
@@ -112,29 +112,29 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 .detail-label { color: var(--text-dim); }
 .detail-value { font-weight: 600; color: var(--accent); }
-.brain-viz { display: flex; gap: 4px; margin-top: 12px; }
+.brain-viz { display: flex; gap: 4px; margin-top: 12px; flex-wrap: wrap; }
 .neuron {
   width: 12px; height: 12px; border-radius: 50%;
-  background: #333;
+  background: #334155;
 }
 .neuron.active { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
 #msg-overlay {
   position: absolute; top: 50%; left: 50%;
   transform: translate(-50%, -50%);
-  background: rgba(0,0,0,0.8); padding: 20px 40px;
+  background: rgba(15, 23, 42, 0.9); padding: 20px 40px;
   border-radius: 12px; border: 1px solid var(--border);
   z-index: 50; text-align: center; display: none;
 }
 ::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #1a1a1a; }
-::-webkit-scrollbar-thumb { background: #444; border-radius: 3px; }
+::-webkit-scrollbar-track { background: #1e293b; }
+::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
 @media (min-width: 768px) {
   #controls-panel {
-    position: absolute; top: 160px; right: 16px;
+    position: absolute; top: 200px; right: 16px;
     width: 320px; bottom: auto; max-height: 80vh;
   }
   #graph-container {
-    top: 160px; right: 360px; left: auto;
+    top: 200px; right: 360px; left: auto;
     width: 300px; height: 200px;
   }
   header { flex-direction: row; justify-content: space-between; align-items: center; }
@@ -162,7 +162,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 
   <div id="graph-container">
     <svg id="popGraph" width="100%" height="100%" style="display:block;"></svg>
-    <div style="position:absolute; top:4px; right:4px; font-size:0.7rem; color:#888;">אוכלוסייה ודורות</div>
+    <div style="position:absolute; top:4px; right:4px; font-size:0.7rem; color:#64748b;">אוכלוסייה ודורות</div>
   </div>
 
   <div id="controls-panel">
@@ -238,7 +238,7 @@ let state = {
   foods: [],
   predators: [],
   generation: 1,
-  history: [], // {t, creatures, foods, predators}
+  history: [],
   settings: { ...DEFAULTS },
   paused: false
 };
@@ -265,107 +265,87 @@ class Creature {
       size: rand(4, 9),
       sense: rand(60, 140),
       color: `hsl(${rand(0,360)}, 70%, 60%)`,
-      brain: [rand(-1,1), rand(-1,1), rand(-1,1), rand(-1,1)] // [foodX, foodY, predX, predY] weights
+      brain: [rand(-1,1), rand(-1,1), rand(-1,1), rand(-1,1)]
     };
     this.id = id || Date.now() + Math.random();
     this.age = 0;
     this.energy = 100;
     this.dead = false;
-    this.target = null;
-    this.vx = 0; this.vy = 0;
+    this.generation = dna ? dna.generation || 1 : 1;
+    this.nearestFood = null;
+    this.nearestPredator = null;
   }
 
   update(foods, predators, dt) {
     if (this.dead) return;
     this.age += dt;
-    this.energy -= 0.15 * dt * this.dna.size; // bigger costs more
+    this.energy -= 0.15 * dt * this.dna.speed;
 
-    // nearest food
-    let nearestFood = null, fd = 1e9;
-    for (const f of foods) {
+    // sense nearest food
+    let minF = Infinity; let nf = null;
+    for (let f of foods) {
       const d = dist(this, f);
-      if (d < fd) { fd = d; nearestFood = f; }
+      if (d < this.dna.sense && d < minF) { minF = d; nf = f; }
     }
-    // nearest predator
-    let nearestPred = null, pd = 1e9;
-    for (const p of predators) {
+    this.nearestFood = nf;
+
+    // sense nearest predator
+    let minP = Infinity; let np = null;
+    for (let p of predators) {
       const d = dist(this, p);
-      if (d < pd) { pd = d; nearestPred = p; }
+      if (d < this.dna.sense * 1.5 && d < minP) { minP = d; np = p; }
+    }
+    this.nearestPredator = np;
+
+    // tiny brain: move toward food, away from predator
+    let vx = 0, vy = 0;
+    if (nf) {
+      vx += (nf.x - this.x) / minF * this.dna.brain[0];
+      vy += (nf.y - this.y) / minF * this.dna.brain[1];
+    }
+    if (np) {
+      vx -= (np.x - this.x) / minP * this.dna.brain[2];
+      vy -= (np.y - this.y) / minP * this.dna.brain[3];
     }
 
-    // tiny brain: steer toward food, away from predator
-    let ax = 0, ay = 0;
-    if (nearestFood && fd < this.dna.sense) {
-      ax += (nearestFood.x - this.x) / fd * this.dna.brain[0];
-      ay += (nearestFood.y - this.y) / fd * this.dna.brain[1];
-    }
-    if (nearestPred && pd < this.dna.sense * 1.5) {
-      ax -= (nearestPred.x - this.x) / pd * this.dna.brain[2] * 1.5;
-      ay -= (nearestPred.y - this.y) / pd * this.dna.brain[3] * 1.5;
-    }
-    // slight random wander
-    ax += (Math.random()-0.5) * 0.4;
-    ay += (Math.random()-0.5) * 0.4;
-
-    this.vx += ax * 0.1;
-    this.vy += ay * 0.1;
-    const sp = Math.sqrt(this.vx*this.vx + this.vy*this.vy);
-    if (sp > this.dna.speed) { this.vx *= this.dna.speed/sp; this.vy *= this.dna.speed/sp; }
-    this.x += this.vx * dt;
-    this.y += this.vy * dt;
-
-    // bounds
-    if (this.x < 0) { this.x = 0; this.vx *= -1; }
-    if (this.x > width) { this.x = width; this.vx *= -1; }
-    if (this.y < 0) { this.y = 0; this.vy *= -1; }
-    if (this.y > height) { this.y = height; this.vy *= -1; }
-
-    // eat food
-    if (nearestFood && fd < this.dna.size + 6) {
-      this.energy += 40;
-      nearestFood.eaten = true;
+    const len = Math.sqrt(vx*vx+vy*vy);
+    if (len > 0) {
+      vx = (vx/len) * this.dna.speed * dt;
+      vy = (vy/len) * this.dna.speed * dt;
     }
 
-    // die
+    this.x += vx; this.y += vy;
+    this.x = clamp(this.x, 0, width);
+    this.y = clamp(this.y, 0, height);
+
     if (this.energy <= 0) this.dead = true;
   }
 
-  draw(ctx) {
+  draw() {
     if (this.dead) return;
-    ctx.save();
-    ctx.translate(this.x, this.y);
-    const ang = Math.atan2(this.vy, this.vx);
-    ctx.rotate(ang);
-    ctx.fillStyle = this.dna.color;
     ctx.beginPath();
-    ctx.moveTo(this.dna.size, 0);
-    ctx.lineTo(-this.dna.size*0.6, -this.dna.size*0.7);
-    ctx.lineTo(-this.dna.size*0.6, this.dna.size*0.7);
-    ctx.closePath();
+    ctx.arc(this.x, this.y, this.dna.size, 0, Math.PI*2);
+    ctx.fillStyle = this.dna.color;
+    ctx.globalAlpha = clamp(this.energy/100, 0.4, 1);
     ctx.fill();
-    ctx.restore();
-  }
-
-  reproduce() {
-    if (this.energy < 150) return null;
-    this.energy -= 80;
-    const childDna = JSON.parse(JSON.stringify(this.dna));
-    const r = state.settings.mutationRate;
-    childDna.speed = mutate(childDna.speed, r, 0.8, 4);
-    childDna.size = mutate(childDna.size, r, 3, 12);
-    childDna.sense = mutate(childDna.sense, r, 40, 200);
-    childDna.brain = childDna.brain.map(b => mutate(b, r, -1.5, 1.5));
-    // color drift
-    if (Math.random() < r) childDna.color = `hsl(${rand(0,360)}, 70%, 60%)`;
-    return new Creature(this.x, this.y, childDna, Date.now()+Math.random());
+    ctx.globalAlpha = 1;
+    // direction indicator
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.dna.size + 2, 0, Math.PI*2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
   }
 }
 
 class Food {
   constructor(x, y) { this.x = x; this.y = y; this.eaten = false; }
-  draw(ctx) {
-    ctx.fillStyle = '#4caf50';
-    ctx.beginPath(); ctx.arc(this.x, this.y, 4, 0, Math.PI*2); ctx.fill();
+  draw() {
+    if (this.eaten) return;
+    ctx.fillStyle = '#22c55e';
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, 2.5, 0, Math.PI*2);
+    ctx.fill();
   }
 }
 
@@ -373,243 +353,302 @@ class Predator {
   constructor(x, y) {
     this.x = x; this.y = y;
     this.speed = rand(1.5, 3);
-    this.size = rand(8, 13);
-    this.energy = 120;
+    this.size = rand(7, 11);
+    this.energy = 100;
     this.dead = false;
-    this.vx = rand(-1,1); this.vy = rand(-1,1);
   }
   update(creatures, dt) {
     if (this.dead) return;
     this.energy -= 0.1 * dt;
-    let nearest = null, nd = 1e9;
-    for (const c of creatures) {
+    let target = null; let minD = Infinity;
+    for (let c of creatures) {
       if (c.dead) continue;
       const d = dist(this, c);
-      if (d < nd) { nd = d; nearest = c; }
+      if (d < minD) { minD = d; target = c; }
     }
-    if (nearest && nd < 200) {
-      this.vx += (nearest.x - this.x) / nd * 0.3;
-      this.vy += (nearest.y - this.y) / nd * 0.3;
+    if (target) {
+      const vx = (target.x - this.x) / minD;
+      const vy = (target.y - this.y) / minD;
+      this.x += vx * this.speed * dt;
+      this.y += vy * this.speed * dt;
+      if (minD < this.size + target.dna.size) {
+        target.dead = true;
+        this.energy = Math.min(100, this.energy + 40);
+      }
     } else {
-      this.vx += (Math.random()-0.5)*0.2;
-      this.vy += (Math.random()-0.5)*0.2;
+      this.x += (Math.random()-0.5) * this.speed * dt;
+      this.y += (Math.random()-0.5) * this.speed * dt;
     }
-    const sp = Math.sqrt(this.vx*this.vx+this.vy*this.vy);
-    if (sp > this.speed) { this.vx *= this.speed/sp; this.vy *= this.speed/sp; }
-    this.x += this.vx * dt; this.y += this.vy * dt;
-    if (this.x < 0 || this.x > width) this.vx *= -1;
-    if (this.y < 0 || this.y > height) this.vy *= -1;
-    if (nearest && nd < this.size + nearest.dna.size) {
-      nearest.dead = true;
-      this.energy += 60;
-    }
+    this.x = clamp(this.x, 0, width);
+    this.y = clamp(this.y, 0, height);
     if (this.energy <= 0) this.dead = true;
   }
-  draw(ctx) {
+  draw() {
     if (this.dead) return;
-    ctx.fillStyle = '#ff5252';
-    ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI*2); ctx.fill();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(this.x, this.y, this.size+4, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(this.x - this.size/2, this.y - this.size/2, this.size, this.size);
   }
 }
 
 /* ---------- Simulation Core ---------- */
+let nextId = 1;
+let lastTime = 0;
+let animFrame;
+
+function createCreature(x, y, dna) {
+  const c = new Creature(x, y, dna, nextId++);
+  c.generation = dna && dna.generation ? dna.generation : 1;
+  return c;
+}
+
 function initSimulation() {
   state.creatures = [];
   state.foods = [];
   state.predators = [];
   state.generation = 1;
   state.history = [];
-  for (let i=0; i<state.settings.initialCreatures; i++) {
-    state.creatures.push(new Creature(rand(0,width), rand(0,height), null, i));
+  nextId = 1;
+
+  for (let i = 0; i < state.settings.initialCreatures; i++) {
+    state.creatures.push(createCreature(rand(0, width), rand(0, height)));
   }
   spawnFood(state.settings.foodAmount);
   spawnPredators(state.settings.predatorAmount);
 }
 
 function spawnFood(n) {
-  for (let i=0; i<n; i++) state.foods.push(new Food(rand(0,width), rand(0,height)));
-}
-function spawnPredators(n) {
-  while (state.predators.length < n) {
-    state.predators.push(new Predator(rand(0,width), rand(0,height)));
+  for (let i = 0; i < n; i++) {
+    state.foods.push(new Food(rand(0, width), rand(0, height)));
   }
 }
 
-let lastTime = performance.now();
-function loop(now) {
-  const dt = (now - lastTime) / 1000;
-  lastTime = now;
-  if (!state.paused) {
-    for (let s=0; s<state.settings.simSpeed; s++) step(dt / Math.max(1,state.settings.simSpeed));
+function spawnPredators(n) {
+  for (let i = 0; i < n; i++) {
+    state.predators.push(new Predator(rand(0, width), rand(0, height)));
   }
-  draw();
-  recordHistory();
-  updateStats();
-  requestAnimationFrame(loop);
+}
+
+function reproduce(parent) {
+  const dna = JSON.parse(JSON.stringify(parent.dna));
+  const rate = state.settings.mutationRate / 100;
+  dna.speed = mutate(dna.speed, rate, 0.5, 5);
+  dna.size = mutate(dna.size, rate, 3, 14);
+  dna.sense = mutate(dna.sense, rate, 30, 200);
+  dna.color = mutate(dna.color, rate, 0, 360) ? `hsl(${rand(0,360)}, 70%, 60%)` : dna.color;
+  dna.brain = dna.brain.map(b => mutate(b, rate, -1, 1));
+  dna.generation = parent.generation + 1;
+  const child = createCreature(parent.x, parent.y, dna);
+  child.energy = 50;
+  return child;
 }
 
 function step(dt) {
+  if (state.paused) return;
+
   // foods
-  const foodsToSpawn = state.settings.foodAmount - state.foods.filter(f=>!f.eaten).length;
-  if (foodsToSpawn > 0) spawnFood(foodsToSpawn);
+  for (let f of state.foods) {
+    if (f.eaten) continue;
+    for (let c of state.creatures) {
+      if (c.dead) continue;
+      if (dist(c, f) < c.dna.size + 3) {
+        f.eaten = true;
+        c.energy = Math.min(100, c.energy + 25);
+        if (c.energy > 70 && Math.random() < 0.02) {
+          state.creatures.push(reproduce(c));
+          c.energy -= 30;
+        }
+        break;
+      }
+    }
+  }
   state.foods = state.foods.filter(f => !f.eaten);
 
   // predators
-  while (state.predators.length < state.settings.predatorAmount) {
-    state.predators.push(new Predator(rand(0,width), rand(0,height)));
-  }
-  for (const p of state.predators) p.update(state.creatures, dt);
+  for (let p of state.predators) p.update(state.creatures, dt);
   state.predators = state.predators.filter(p => !p.dead);
 
   // creatures
-  const babies = [];
-  for (const c of state.creatures) {
-    c.update(state.foods, state.predators, dt);
-    if (c.energy > 160) {
-      const b = c.reproduce();
-      if (b) babies.push(b);
+  for (let c of state.creatures) c.update(state.foods, state.predators, dt);
+  state.creatures = state.creatures.filter(c => !c.dead);
+
+  // replenish food
+  if (state.foods.length < state.settings.foodAmount) {
+    spawnFood(state.settings.foodAmount - state.foods.length);
+  }
+  // maintain predators
+  if (state.predators.length < state.settings.predatorAmount) {
+    spawnPredators(state.settings.predatorAmount - state.predators.length);
+  }
+
+  // generation tracking (approx)
+  if (state.creatures.length > 0) {
+    const maxGen = Math.max(...state.creatures.map(c => c.generation));
+    if (maxGen > state.generation) state.generation = maxGen;
+  }
+
+  // history
+  const now = Date.now();
+  state.history.push({ t: now, creatures: state.creatures.length, foods: state.foods.length, predators: state.predators.length });
+  if (state.history.length > 300) state.history.shift();
+
+  saveState();
+}
+
+/* ---------- Render ---------- */
+function draw() {
+  ctx.clearRect(0, 0, width, height);
+
+  for (let f of state.foods) f.draw();
+  for (let p of state.predators) p.draw();
+  for (let c of state.creatures) c.draw();
+
+  // draw nearest links for selected creature
+  if (state.selectedCreature) {
+    const c = state.creatures.find(x => x.id === state.selectedCreature);
+    if (c) {
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
+      ctx.lineWidth = 1;
+      if (c.nearestFood) {
+        ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(c.nearestFood.x, c.nearestFood.y); ctx.stroke();
+      }
+      if (c.nearestPredator) {
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.4)';
+        ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(c.nearestPredator.x, c.nearestPredator.y); ctx.stroke();
+      }
     }
   }
-  state.creatures = state.creatures.filter(c => !c.dead);
-  state.creatures.push(...babies);
-
-  // generation bump when population stabilizes / every 1000 frames approx
-  if (Math.floor(nowFrame / 600) !== state.generation && state.creatures.length > 0) {
-    state.generation = Math.floor(nowFrame / 600) + 1;
-  }
-}
-let nowFrame = 0;
-
-function draw() {
-  ctx.fillStyle = '#0a0a0a';
-  ctx.fillRect(0,0,width,height);
-
-  // draw foods
-  for (const f of state.foods) f.draw(ctx);
-  // predators
-  for (const p of state.predators) p.draw(ctx);
-  // creatures
-  for (const c of state.creatures) c.draw(ctx);
-
-  nowFrame++;
-}
-
-function recordHistory() {
-  if (nowFrame % 60 === 0) {
-    state.history.push({
-      t: Date.now(),
-      creatures: state.creatures.length,
-      foods: state.foods.length,
-      predators: state.predators.length
-    });
-    if (state.history.length > 200) state.history.shift();
-  }
-  drawGraph();
 }
 
 function drawGraph() {
   const svg = document.getElementById('popGraph');
   const w = svg.clientWidth || 300;
   const h = svg.clientHeight || 120;
-  svg.setAttribute('width', w); svg.setAttribute('height', h);
+  svg.innerHTML = '';
   if (state.history.length < 2) return;
-  const maxC = Math.max(...state.history.map(d=>d.creatures), 1);
-  const maxF = Math.max(...state.history.map(d=>d.foods), 1);
-  const maxP = Math.max(...state.history.map(d=>d.predators), 1);
-  const maxAll = Math.max(maxC, maxF, maxP, 1);
 
-  let ptsC = '', ptsF = '', ptsP = '';
-  state.history.forEach((d,i) => {
-    const x = (i / (state.history.length-1)) * w;
-    const yC = h - (d.creatures / maxAll) * h;
-    const yF = h - (d.foods / maxAll) * h;
-    const yP = h - (d.predators / maxAll) * h;
-    ptsC += `${x},${yC} `;
-    ptsF += `${x},${yF} `;
-    ptsP += `${x},${yP} `;
-  });
-  svg.innerHTML = `
-    <polyline points="${ptsC}" fill="none" stroke="#2196f3" stroke-width="2"/>
-    <polyline points="${ptsF}" fill="none" stroke="#4caf50" stroke-width="2"/>
-    <polyline points="${ptsP}" fill="none" stroke="#ff5252" stroke-width="2"/>
-  `;
+  const maxC = Math.max(...state.history.map(d => d.creatures), 1);
+  const maxF = Math.max(...state.history.map(d => d.foods), 1);
+  const maxP = Math.max(...state.history.map(d => d.predators), 1);
+  const maxAll = Math.max(maxC, maxF, maxP);
+
+  const ptsC = state.history.map((d, i) => {
+    const x = (i / (state.history.length - 1)) * w;
+    const y = h - (d.creatures / maxAll) * h;
+    return `${x},${y}`;
+  }).join(' ');
+  const ptsF = state.history.map((d, i) => {
+    const x = (i / (state.history.length - 1)) * w;
+    const y = h - (d.foods / maxAll) * h;
+    return `${x},${y}`;
+  }).join(' ');
+  const ptsP = state.history.map((d, i) => {
+    const x = (i / (state.history.length - 1)) * w;
+    const y = h - (d.predators / maxAll) * h;
+    return `${x},${y}`;
+  }).join(' ');
+
+  const polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+  polyline.setAttribute('points', ptsC);
+  polyline.setAttribute('fill', 'none');
+  polyline.setAttribute('stroke', '#38bdf8');
+  polyline.setAttribute('stroke-width', '2');
+  svg.appendChild(polyline);
+
+  const polylineF = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+  polylineF.setAttribute('points', ptsF);
+  polylineF.setAttribute('fill', 'none');
+  polylineF.setAttribute('stroke', '#22c55e');
+  polylineF.setAttribute('stroke-width', '1.5');
+  svg.appendChild(polylineF);
+
+  const polylineP = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+  polylineP.setAttribute('points', ptsP);
+  polylineP.setAttribute('fill', 'none');
+polylineP.setAttribute('stroke', '#ef4444');
+polylineP.setAttribute('stroke-width', '1.5');
+svg.appendChild(polylineP);
+
+const axisX = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+axisX.setAttribute('x1', '0');
+axisX.setAttribute('y1', h);
+axisX.setAttribute('x2', w);
+axisX.setAttribute('y2', h);
+axisX.setAttribute('stroke', '#94a3b8');
+axisX.setAttribute('stroke-width', '1');
+svg.appendChild(axisX);
+
+const axisY = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+axisY.setAttribute('x1', '0');
+axisY.setAttribute('y1', '0');
+axisY.setAttribute('y2', h);
+axisY.setAttribute('x2', '0');
+axisY.setAttribute('stroke', '#94a3b8');
+axisY.setAttribute('stroke-width', '1');
+svg.appendChild(axisY);
+
+const labelMax = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+labelMax.setAttribute('x', '5');
+labelMax.setAttribute('y', '15');
+labelMax.setAttribute('fill', '#64748b');
+labelMax.setAttribute('font-size', '12');
+labelMax.textContent = `Max: ${maxAll}`;
+svg.appendChild(labelMax);
+
+const labelTime = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+labelTime.setAttribute('x', w / 2);
+labelTime.setAttribute('y', h + 20);
+labelTime.setAttribute('fill', '#64748b');
+labelTime.setAttribute('font-size', '12');
+labelTime.setAttribute('text-anchor', 'middle');
+labelTime.textContent = 'Time';
+svg.appendChild(labelTime);
+
+container.appendChild(svg);
 }
 
 function updateStats() {
-  document.getElementById('stat-gen').textContent = state.generation;
-  document.getElementById('stat-pop').textContent = state.creatures.length;
-  document.getElementById('stat-food').textContent = state.foods.length;
-  document.getElementById('stat-pred').textContent = state.predators.length;
+  document.getElementById('creatureCount').textContent = state.creatures.length;
+  document.getElementById('foodCount').textContent = state.foods.length;
+  document.getElementById('predatorCount').textContent = state.predators.length;
+  document.getElementById('generationCount').textContent = state.generation;
+  document.getElementById('avgEnergy').textContent = state.creatures.length
+    ? (state.creatures.reduce((s, c) => s + c.energy, 0) / state.creatures.length).toFixed(1)
+    : '0';
+  document.getElementById('avgSpeed').textContent = state.creatures.length
+    ? (state.creatures.reduce((s, c) => s + c.speed, 0) / state.creatures.length).toFixed(2)
+    : '0';
+  document.getElementById('avgSense').textContent = state.creatures.length
+    ? (state.creatures.reduce((s, c) => s + c.sense, 0) / state.creatures.length).toFixed(2)
+    : '0';
 }
 
-/* ---------- UI Wiring ---------- */
-function bindRange(id, key, formatter) {
-  const el = document.getElementById(id);
-  const valEl = document.getElementById(id+'Val');
-  el.value = state.settings[key];
-  valEl.textContent = formatter ? formatter(state.settings[key])? state.settings[key] : state.settings[key];
-  el.oninput = () => {
-    state.settings[key] = el.type === 'checkbox' ? el.checked : +el.value;
-    valEl.textContent = formatter ? formatter(state.settings[key]) : state.settings[key];
-  };
+function togglePause() {
+  state.paused = !state.paused;
+  document.getElementById('pauseBtn').textContent = state.paused ? 'Resume' : 'Pause';
 }
 
-function initUI() {
-  bindRange('popSize', 'maxCreatures');
-  bindRange('foodRate', 'foodRate');
-  bindRange('predRate', 'predatorRate');
-  bindRange('mutation', 'mutationRate', v => (v * 100).toFixed(0) + '%');
-  bindRange('speed', 'simSpeed', v => v + 'x');
-  bindRange('showGrid', 'showGrid', v => v ? 'On' : 'Off');
-
-  document.getElementById('btn-reset').onclick = () => {
-    initWorld();
-    state.history = [];
-    drawGraph();
-  };
-
-  document.getElementById('btn-pause').onclick = () => {
-    state.paused = !state.paused;
-    document.getElementById('btn-pause').textContent = state.paused ? 'Resume' : 'Pause';
-  };
-
-  document.getElementById('btn-step').onclick = () => {
-    if (state.paused) tick();
-  };
+function toggleGrid() {
+  state.showGrid = !state.showGrid;
+  document.getElementById('gridBtn').textContent = state.showGrid ? 'Hide Grid' : 'Show Grid';
 }
 
-/* ---------- Main Loop ---------- */
-let lastTime = 0;
-function loop(t) {
-  if (!lastTime) lastTime = t;
-  const dt = (t - lastTime) / 1000;
-  lastTime = t;
-
-  if (!state.paused) {
-    state.accum += dt * state.settings.simSpeed;
-    while (state.accum >= 1 / 60) {
-      tick();
-      state.accum -= 1 / 60;
-    }
-  }
-
-  draw();
-  requestAnimationFrame(loop);
+function resetSimulation() {
+  initState();
+  document.getElementById('pauseBtn').textContent = 'Pause';
+  state.paused = false;
 }
 
-/* ---------- Boot ---------- */
-window.onload = () => {
-  canvas = document.getElementById('simCanvas');
-  ctx = canvas.getContext('2d');
-  resizeCanvas();
-  window.addEventListener('resize', resizeCanvas);
+document.getElementById('pauseBtn').addEventListener('click', togglePause);
+document.getElementById('gridBtn').addEventListener('click', toggleGrid);
+document.getElementById('resetBtn').addEventListener('click', resetSimulation);
 
-  initWorld();
-  initUI();
-  requestAnimationFrame(loop);
-};
+window.addEventListener('resize', () => {
+  canvas.width = canvas.parentElement.clientWidth;
+  canvas.height = canvas.parentElement.clientHeight;
+});
+
+initState();
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
