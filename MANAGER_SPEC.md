@@ -2,49 +2,45 @@
 
 ## Spec
 {
- "name": "evolution-lab",
- "goal": "מעבדת אבולוציה אינטראקטיבית בעברית RTL בה מאות יצורים צבעוניים שוחים, אוכלים, נמלטים מטורפים, מתרבים ומתים, בעוד המשתמש שולט בפרמטרים הסביבתיים וצופה באבולוציה בזמן אמת.",
- "core_feature": "סימולציה של אבולוציה עם תורשה ומוטציות של תכונות (מהירות, גודל, ראייה) באמצעות מוח קטן לכל יצור, לצד לוח בקרה בעברית וגרף אוכלוסייה.",
+ "name": "מעבדת אבולוציה",
+ "goal": "סימולציה אינטראקטיבית של אבולוציה עם מאות יצורים, אוכל וטורפים, כולל גרף אוכלוסייה ובקרת פרמטרים בעברית RTL.",
+ "core_feature": "יצורים צבעוניים עם מוח קטן, תכונות תורשתיות ומוטציות המחפשים אוכל, נמלטים מטורפים ומתרבים בסביבה דינמית.",
  "screens": [
-  "מסך סימולציה ראשי עם יצורים ואוכל",
-  "לוח בקרה לשליטה באוכל, טורפים ומוטציות",
-  "תצוגת גרף אוכלוסייה ודורות",
-  "חלון פרטי יצור (מוח ותכונות)"
+  "מסך ראשי עם סימולציה",
+  "לוח בקרה עם מחוונים",
+  "גרף אוכלוסייה ודורות",
+  "פאנל פרטי יצור (מוח ותכונות)"
  ],
  "features": [
-  "מאות יצורים צבעוניים עם מוח קטן",
-  "תורשה ומוטציות בתכונות",
-  "חיפוש אוכל ובריחה מטורפים",
-  "רבייה ומוות טבעי",
+  "ממשק RTL בעברית",
+  "אופטימיזציה לאייפון ומגע",
+  "שמירה אוטומטית",
   "שליטה בכמות אוכל, טורפים ומוטציות",
-  "גרף אוכלוסייה ודורות בזמן אמת",
-  "לחיצה על יצור לצפייה במוח ותכונות",
-  "שמירה אוטומטית של מצב הסימולציה",
-  "תמיכה מלאה בעברית RTL",
-  "אופטימיזציה לאייפון (iOS responsive)"
+  "השהיה ואיפוס",
+  "קליק על יצור להצגת פרטים"
  ],
- "data": "מצב הסימולציה נשמר אוטומטית ב-LocalStorage של הדפדפן, כולל פרטי היצורים, הגדרות המשתמש ונתוני הדורות.",
+ "data": "מצב הסימולציה מאוחסן ב-localStorage של הדפדפן.",
  "language": "he"
 }
 
 ## Design
 {
- "layout": "rtl mobile-first single-page: top RTL Hebrew control bar, central canvas simulation, bottom real-time population chart, creature detail drawer slides up from bottom on tap",
+ "layout": "rtl mobile-first single-page application: top fixed Hebrew header with pause/reset/save controls; center full-screen canvas simulation with distinct creatures, food, and predators; bottom persistent RTL control panel with labeled sliders and live values; right-side overlay drawer for creature details (brain/traits); bottom-right floating population/generation graph; RTL Hebrew typography throughout with no clipped or overlapping text.",
  "colors": [
-  "#0f172a",
-  "#1e293b",
-  "#334155",
-  "#64748b",
-  "#94a3b8",
-  "#f8fafc"
+  "#0B1021",
+  "#E5E7EB",
+  "#10B981",
+  "#EF4444",
+  "#3B82F6",
+  "#F59E0B"
  ],
- "typography": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; direction: rtl; font-size: 14px; line-height: 1.5",
- "notes": "ריסטרט מינימלי ללא גרדיאנטים או זוהרים. יצורים כעיגולים צבעוניים קבועים, אוכל כנקודות קטנות, טורפים כריבועים כהים. לוח בקרה בעברית RTL עם סליידרים וכפתורים. גרף קווי דק בתחתית. חלון פרטי יצור נפתח מלמטה עם רשימת תכונות ומבנה מוח פשוט. אופטימיזציה למגע על iOS עם requestAnimationFrame ו-requestIdleCallback לשמירה על 60fps עם מאות יצורים. LocalStorage לשמירת מצב הסימולציה, הגדרות ונתוני דורות."
+ "typography": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Hebrew', sans-serif; RTL direction, large legible sizes for stats and labels.",
+ "notes": "Hebrew RTL interface optimized for iPhone touch. Canvas creatures are clearly visible and smoothly animated; food and predators are visually distinct. Tap a creature to open a clear panel showing its brain and traits. Sliders display live values. Pause, reset, and save controls are obvious. All JS getElementById calls match existing element IDs exactly to prevent runtime bugs."
 }
 
 ## Critique
-* Matches spec? Yes — Hebrew RTL structure, simulation canvas, control panel, graph container, and detail modal are all present.
-* Biggest weakness? The CSS is truncated mid-rule (`.brain-viz {`), leaving the brain visualization and likely closing tags incomplete.
-* Advice: Complete the `.brain-viz` styles and close all open tags; add `pointer-events: auto` to canvas or implement click-through logic so creature selection works.
-* Advice: Consider `max-height` and scroll handling for the controls panel on small iOS screens to prevent overlapping the canvas.
-* Advice: Add `preventDefault` on touch move for the canvas area to avoid iOS pull-to-refresh during simulation.
+* Matches spec? Yes—RTL Hebrew layout, all four screens, controls, graph, and detail modal are present.
+* Biggest weakness? The head ends mid-declaration (`#detail-modal.open {`), leaving the modal animation incomplete and the `<head>` unclosed.
+* Advice? Finish the CSS rule, close `</style>` and `</head>`, then add `<body>` with canvas/UI elements and the simulation logic.
+* Advice? Add `preventDefault` to touch handlers to avoid iOS scroll/zoom interference despite `touch-action: none`.
+* Advice? Implement localStorage save/load now so state persistence matches the spec before building the brain/genetics system.
